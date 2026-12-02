@@ -152,20 +152,27 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
             page.wait_for_timeout(800)
 
             home_text = page.locator("body").inner_text()
-            assert "Tu sesión de hoy" in home_text
-            assert "Empezar sesión de hoy" in home_text
+            assert "Elegí tu práctica y tocá" in home_text
+            assert "Ir al Atril" in home_text
+            assert "Tus prácticas" in home_text
+            assert "Tocar en Atril" in home_text
             assert "Lucía Fernández" in home_text
             assert "Cerrar sesión" in home_text
             assert "NPS" not in home_text, "Raw 'NPS' must never appear in es-AR UI"
             assert page.locator(".persona-bar").count() == 0
+            # Verify H11: routine grid cards are visible above the fold (y < 900) with 1-click Tocar en Atril
+            first_card_box = page.locator("button", has_text="Tocar en Atril").first.bounding_box()
+            assert first_card_box is not None and first_card_box["y"] < 750, (
+                f"H11 above-the-fold check failed: first 'Tocar en Atril' button at y={first_card_box}"
+            )
             _assert_no_banned_jargon(home_text, "02-home")
             _assert_zero_browser_errors(page, errors, "02-home")
             _save_shot(page, "02-home.png")
 
             # ------------------------------------------------------------------
-            # 3. Atril Player (Verovio 6.4.1 MEI+TAB + Tempo Ladder) -> 03-atril-player.png
+            # 3. Atril Player (1-click Tocar en Atril + Verovio 6.4.1 + Switcher) -> 03-atril-player.png
             # ------------------------------------------------------------------
-            page.get_by_test_id("cta-start-session").click()
+            page.locator("button", has_text="Tocar en Atril").first.click()
             page.locator("svg").first.wait_for(state="visible", timeout=20_000)
             page.wait_for_function(
                 """() => {
@@ -176,6 +183,7 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
             )
             page.wait_for_timeout(700)
 
+            assert page.get_by_test_id("atril-routine-switcher").is_visible(), "H11: Atril routine switcher missing"
             atril_text = page.locator("main").inner_text()
             assert "BPM" in atril_text
             _assert_no_banned_jargon(atril_text, "03-atril-player")
