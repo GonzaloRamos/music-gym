@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "music_engine"
+version = "1.0.0"
+description = "Music Gym deterministic music theory, fretboard ergonomics, invariant solver, and MEI 5.1 engine (ADR-15)."
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "defusedxml>=0.7.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "jsonschema>=4.22",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["music_engine*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
