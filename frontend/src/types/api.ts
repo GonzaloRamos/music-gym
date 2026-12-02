@@ -58,14 +58,12 @@ export interface InvariantViolation {
   message: string;
 }
 
-export interface DemoPersona {
-  user_id: string;
-  tenant_id: string;
-  tenant_name: string;
-  email: string;
+export interface RegisterRequest {
   display_name: string;
-  role: UserRole;
-  plan: string;
+  email: string;
+  password: string;
+  instrument?: InstrumentType;
+  level?: SkillLevel;
 }
 
 export interface AuthUser {
@@ -257,7 +255,10 @@ export interface RemixRequest {
     | 'tuning'
     | 'toggle_lock'
     | 'reorder'
-    | 'fork';
+    | 'fork'
+    | 'add_round'
+    | 'edit_round'
+    | 'remove_round';
   commit?: boolean;
   target_minutes?: number | null;
   key?: string | null;
@@ -267,6 +268,10 @@ export interface RemixRequest {
   tempo_profile?: TempoProfile | null;
   tuning?: TuningName | null;
   title?: string | null;
+  phase?: PhaseType | null;
+  duration_s?: number | null;
+  label?: string | null;
+  insert_after_slot?: number | null;
 }
 
 export interface RemixResponse {

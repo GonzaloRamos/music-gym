@@ -611,13 +611,22 @@ def _adapt_round_to_instrument(rnd: RoundSpec, instrument: InstrumentSpec) -> Ro
 def repair_routine(
     routine: RoutineSpec,
     profile: TechnicalProfileSpec,
+    *,
+    preserve_user_durations: bool = False,
+    protected_round_ids: set[str] | None = None,
 ) -> tuple[RoutineSpec, list[str]]:
-    """Deterministic repair solver guaranteeing I1..I12 prior to canonical MEI emission."""
+    """Deterministic repair solver guaranteeing I1..I12 prior to canonical MEI emission.
+
+    When preserve_user_durations=True (used by add_round/edit_round/remove_round), exact user-authored
+    round durations are kept verbatim whenever phase proportions already sit comfortably inside I2
+    bounds; otherwise phase budgets clamp gently to valid I2 bounds without dropping protected rounds.
+    """
     from .rescaler import rescale_phase_durations
 
     target_s = max(600, min(7200, int(routine.target_s)))
     instrument = routine.instrument
     norm_key = normalize_key_name(routine.key)
+    protected = set(protected_round_ids or set())
 
     # 1. Adapt incompatible templates & sanitize licenses / phases
     adapted: list[RoundSpec] = []
@@ -635,7 +644,7 @@ def repair_routine(
 
     # 2. Ensure all 3 mandatory phases exist (WU, CORE, CD)
     catalog = list_catalog_templates()
-    by_phase = {"warmup": [], "core": [], "cooldown": []}
+    by_phase: dict[str, list[RoundSpec]] = {"warmup": [], "core": [], "cooldown": []}
     for r in adapted:
         by_phase[r.phase].append(r)
 
@@ -668,32 +677,75 @@ def repair_routine(
             by_phase[phase].append(_default_round_for_phase(phase))
 
     # 3. Compute physiological phase budgets (22% / 68% / 10%, WU >= 120s, CD >= 60s)
-    wu_budget = max(120, int(round(target_s * 0.22)))
-    cd_budget = max(60, int(round(target_s * 0.10)))
-    # Ensure bounds stay inside 17-27% and 7-15%
-    wu_budget = max(math.ceil(target_s * 0.17), min(math.floor(target_s * 0.27), wu_budget))
-    cd_budget = max(math.ceil(target_s * 0.07), min(math.floor(target_s * 0.15), cd_budget))
-    core_budget = target_s - wu_budget - cd_budget
+    wu_sum = sum(max(30, int(r.duration_s)) for r in by_phase["warmup"])
+    core_sum = sum(max(30, int(r.duration_s)) for r in by_phase["core"])
+    cd_sum = sum(max(30, int(r.duration_s)) for r in by_phase["cooldown"])
+    total_actual = wu_sum + core_sum + cd_sum
+
+    wu_min_safe = max(120, math.ceil(target_s * 0.18))
+    wu_max_safe = max(wu_min_safe, math.floor(target_s * 0.26))
+    cd_min_safe = max(60, math.ceil(target_s * 0.08))
+    cd_max_safe = max(cd_min_safe, math.floor(target_s * 0.14))
+
+    exact_user_fit = (
+        preserve_user_durations
+        and total_actual == target_s
+        and wu_min_safe <= wu_sum <= wu_max_safe
+        and cd_min_safe <= cd_sum <= cd_max_safe
+        and core_sum > 0
+    )
+
+    if exact_user_fit:
+        wu_budget, core_budget, cd_budget = wu_sum, core_sum, cd_sum
+    elif preserve_user_durations:
+        # Clamp gently to valid I2 bounds closest to user-authored phase totals
+        wu_budget = max(wu_min_safe, min(wu_max_safe, wu_sum))
+        cd_budget = max(cd_min_safe, min(cd_max_safe, cd_sum))
+        core_budget = target_s - wu_budget - cd_budget
+    else:
+        wu_budget = max(120, int(round(target_s * 0.22)))
+        cd_budget = max(60, int(round(target_s * 0.10)))
+        # Ensure bounds stay inside 17-27% and 7-15%
+        wu_budget = max(math.ceil(target_s * 0.17), min(math.floor(target_s * 0.27), wu_budget))
+        cd_budget = max(math.ceil(target_s * 0.07), min(math.floor(target_s * 0.15), cd_budget))
+        core_budget = target_s - wu_budget - cd_budget
 
     coverage_debt: list[str] = []
     ordered_rounds: list[RoundSpec] = []
 
     for phase, budget in (("warmup", wu_budget), ("core", core_budget), ("cooldown", cd_budget)):
         phase_rounds = by_phase[phase]
-        # Cap total rounds at 14 across routine
+        if exact_user_fit:
+            for r in phase_rounds:
+                ordered_rounds.append(r.model_copy(update={"duration_s": max(30, int(r.duration_s))}))
+            continue
+
+        # Ensure unique internal IDs for rescale_phase_durations and protect user-added/edited rounds
+        locked_sum = sum(max(30, int(r.duration_s)) for r in phase_rounds if r.locked)
+        unlocked_cnt = sum(1 for r in phase_rounds if not r.locked)
+        unlocked_budget = max(30, budget - locked_sum)
+        per_round_cap = max(30, unlocked_budget // max(1, unlocked_cnt))
         payload = [
             {
-                "id": r.round_id or r.template_ref,
+                "id": f"{phase}-{idx}-{r.round_id or r.template_ref}",
                 "duration_s": max(30, int(r.duration_s)),
-                "min_s": min(budget, max(30, int(r.min_s))),
-                "priority": int(r.priority),
+                "min_s": (
+                    min(per_round_cap, max(30, int(r.min_s)))
+                    if preserve_user_durations
+                    else min(budget, max(30, int(r.min_s)))
+                ),
+                "priority": 0 if r.round_id in protected else int(r.priority),
                 "locked": bool(r.locked),
             }
-            for r in phase_rounds
+            for idx, r in enumerate(phase_rounds)
         ]
         new_durs, _, dropped = rescale_phase_durations(payload, budget)
         dropped_set = set(dropped)
-        coverage_debt.extend(dropped)
+        for item in payload:
+            if item["id"] in dropped_set:
+                # Report clean round_id/template_ref in coverage_debt
+                parts = item["id"].split("-", 2)
+                coverage_debt.append(parts[2] if len(parts) == 3 else item["id"])
 
         surviving: list[RoundSpec] = []
         for r, item in zip(phase_rounds, payload):

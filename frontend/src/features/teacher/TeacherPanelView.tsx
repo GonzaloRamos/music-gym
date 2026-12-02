@@ -29,7 +29,7 @@ const OFFLINE_TEACHER_DATA: TeacherProgressResponse = {
       kind: 'health_guardrail',
       student_id: '22222222-2222-4222-8222-222222222201',
       student_name: 'Lucía Fernández',
-      message: 'Semáforo de salud en precaución (alta intensidad pausada por regla determinística).',
+      message: 'Estado físico en precaución (alta intensidad pausada por precaución física).',
     },
   ],
   students: [
@@ -60,7 +60,8 @@ export const TeacherPanelView: React.FC = () => {
   const [filterMode, setFilterMode] = useState<'all' | 'alerts' | 'low'>('all');
 
   const isTeacherRole =
-    user.role === 'teacher' || user.role === 'school_admin' || user.role === 'platform_admin';
+    user !== null &&
+    (user.role === 'teacher' || user.role === 'school_admin' || user.role === 'platform_admin');
 
   const refreshTeacher = async () => {
     if (!backendConnected || !isTeacherRole) return;
@@ -81,7 +82,7 @@ export const TeacherPanelView: React.FC = () => {
 
   useEffect(() => {
     void refreshTeacher();
-  }, [backendConnected, user.user_id, user.role]);
+  }, [backendConnected, user?.user_id, user?.role]);
 
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,10 +145,10 @@ export const TeacherPanelView: React.FC = () => {
           <div>
             <h1 className="card-title" style={{ fontSize: '1.25rem' }}>
               <GraduationCap size={21} aria-hidden="true" />
-              Panel Docente · {user.display_name} ({user.tenant_name})
+              Panel Docente · {user?.display_name} ({user?.tenant_name})
             </h1>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.86rem', color: 'var(--muted)' }}>
-              Aislamiento multi-tenant estricto (PostgreSQL RLS) · Solo alumnos de tu estudio.
+              Alumnos de tu estudio · Seguimiento semanal de adherencia y estado físico.
             </p>
           </div>
           <div className="row">
@@ -161,14 +162,13 @@ export const TeacherPanelView: React.FC = () => {
           </div>
         </div>
 
-        {/* Ley 25.326 Privacy Guarantee */}
         <div className="callout human" style={{ marginTop: '0.85rem' }}>
           <strong className="row" style={{ gap: '0.4rem' }}>
             <Lock size={15} aria-hidden="true" />
-            Privacidad Ley 25.326 · Semáforo de salud únicamente
+            Privacidad del alumno · Estado físico por semáforo
           </strong>
           <div style={{ fontSize: '0.84rem', marginTop: '0.2rem' }}>
-            Esta vista muestra exclusivamente el semáforo operativo (<strong>Verde / Ámbar / Rojo</strong>) para decidir ajustes pedagógicos. Nunca expone puntajes numéricos clínicos de dolor del alumno.
+            Esta vista muestra un indicador de estado físico (<strong>Verde / Ámbar / Rojo</strong>) para acompañarte en tus decisiones pedagógicas, resguardando el detalle privado de cada alumno.
           </div>
         </div>
       </section>
@@ -244,7 +244,7 @@ export const TeacherPanelView: React.FC = () => {
                 <th>Adherencia 7 d</th>
                 <th>Sesiones</th>
                 <th>Tendencia</th>
-                <th>Semáforo de salud</th>
+                <th>Estado físico</th>
               </tr>
             </thead>
             <tbody>

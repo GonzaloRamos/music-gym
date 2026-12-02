@@ -2,19 +2,17 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { apiClient, flushOfflineOutbox, getAccessToken, setAccessToken } from '../api/client';
 import {
   DEFAULT_OFFLINE_PROFILE,
-  DEFAULT_OFFLINE_USER,
   GOLDEN_OFFLINE_MEI,
   GOLDEN_OFFLINE_ROUTINE,
   OFFLINE_ROUTINE_SUMMARIES,
-  SEEDED_DEMO_PERSONAS,
 } from '../api/demoFallback';
 import { offlineDb } from '../offline/db';
 import { useOnlineStatus } from '../offline/useOnlineStatus';
 import type {
   AuthUser,
-  DemoPersona,
   NoteNaming,
   ReadyzResponse,
+  RegisterRequest,
   RoutineDetail,
   RoutineSummary,
   TechnicalProfile,
@@ -43,8 +41,7 @@ export interface CompletedSessionContext {
 interface AppContextValue {
   view: AppView;
   setView: (v: AppView) => void;
-  personas: DemoPersona[];
-  user: AuthUser;
+  user: AuthUser | null;
   profile: TechnicalProfile;
   routines: RoutineSummary[];
   activeRoutine: RoutineDetail;
@@ -62,7 +59,9 @@ interface AppContextValue {
   setTextScale: (s: TextScale) => void;
   completedSession: CompletedSessionContext | null;
   setCompletedSession: (ctx: CompletedSessionContext | null) => void;
-  switchPersona: (email: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
+  register: (payload: RegisterRequest) => Promise<void>;
+  logout: () => void;
   selectRoutine: (routineId: string) => Promise<RoutineDetail | null>;
   refreshRoutines: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -72,12 +71,17 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function defaultViewForRole(role: AuthUser['role']): AppView {
+  if (role === 'platform_admin') return 'admin';
+  if (role === 'teacher') return 'teacher';
+  return 'home';
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isOnline, pendingOutboxCount, refreshOutboxCount } = useOnlineStatus();
 
   const [view, setView] = useState<AppView>('home');
-  const [personas, setPersonas] = useState<DemoPersona[]>(SEEDED_DEMO_PERSONAS);
-  const [user, setUser] = useState<AuthUser>(DEFAULT_OFFLINE_USER);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<TechnicalProfile>(DEFAULT_OFFLINE_PROFILE);
   const [routines, setRoutines] = useState<RoutineSummary[]>(OFFLINE_ROUTINE_SUMMARIES);
   const [activeRoutine, setActiveRoutine] = useState<RoutineDetail>(GOLDEN_OFFLINE_ROUTINE);
@@ -92,7 +96,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [completedSession, setCompletedSession] = useState<CompletedSessionContext | null>(null);
   const bootStartedRef = useRef<boolean>(false);
 
-  // Reflect Stage Mode & Text Scale on documentElement
   useEffect(() => {
     document.documentElement.setAttribute('data-stage-mode', String(stageMode));
   }, [stageMode]);
@@ -142,7 +145,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const prof = await apiClient.getProfile();
       setProfile(prof);
     } catch {
-      // keep current/offline profile
+      // keep current profile
     }
   }, []);
 
@@ -156,7 +159,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         void loadRoutineMei(firstDetail);
       }
     } catch {
-      // offline fallback preserved
+      // keep current routines
     }
   }, [loadRoutineMei]);
 
@@ -172,57 +175,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [refreshProfile, refreshRoutines, refreshOutboxCount]
   );
 
-  const switchPersona = useCallback(
-    async (email: string) => {
-      setLoadingAuth(true);
-      try {
-        const loginRes = await apiClient.login(email);
-        setAccessToken(loginRes.access_token);
-        // Switch view synchronously BEFORE awaiting hydration so role-restricted views unmount first
-        if (loginRes.user.role === 'platform_admin') {
-          setView('admin');
-        } else if (loginRes.user.role === 'teacher') {
-          setView('teacher');
-        } else {
-          setView('home');
-        }
-        await hydrateAfterAuth(loginRes.user);
-      } catch {
-        // Offline demo persona switch
-        const found = personas.find((p) => p.email === email) ?? SEEDED_DEMO_PERSONAS[0];
-        setUser({
-          ...found,
-          locale: 'es-AR',
-          note_naming: noteNaming,
-          ai_quota_used: 3,
-          ai_quota_limit: 13,
-        });
-        setBackendConnected(false);
-        if (found.role === 'platform_admin') setView('admin');
-        else if (found.role === 'teacher') setView('teacher');
-        else setView('home');
-      } finally {
-        setLoadingAuth(false);
-      }
+  const login = useCallback(
+    async (identifier: string, password: string) => {
+      const loginRes = await apiClient.login(identifier, password);
+      setAccessToken(loginRes.access_token);
+      setView(defaultViewForRole(loginRes.user.role));
+      await hydrateAfterAuth(loginRes.user);
     },
-    [hydrateAfterAuth, noteNaming, personas]
+    [hydrateAfterAuth]
   );
 
-  // Initial bootstrap: check readyz, fetch personas, restore session or auto-login Lucía (runs strictly once)
+  const register = useCallback(
+    async (payload: RegisterRequest) => {
+      const regRes = await apiClient.register(payload);
+      setAccessToken(regRes.access_token);
+      setView(defaultViewForRole(regRes.user.role));
+      await hydrateAfterAuth(regRes.user);
+    },
+    [hydrateAfterAuth]
+  );
+
+  const logout = useCallback(() => {
+    setAccessToken(null);
+    setUser(null);
+    setView('home');
+    setProfile(DEFAULT_OFFLINE_PROFILE);
+    setRoutines(OFFLINE_ROUTINE_SUMMARIES);
+    setActiveRoutine(GOLDEN_OFFLINE_ROUTINE);
+    setActiveMeiXml(GOLDEN_OFFLINE_MEI);
+    setCompletedSession(null);
+    setStageMode(false);
+  }, []);
+
+  // Restore existing authenticated session ONLY (never auto-login)
   useEffect(() => {
     if (bootStartedRef.current) return;
     bootStartedRef.current = true;
     let active = true;
+
     const boot = async () => {
       try {
-        const [rz, personaResp] = await Promise.all([
-          apiClient.readyz().catch(() => null),
-          apiClient.listPersonas().catch(() => null),
-        ]);
+        const rz = await apiClient.readyz().catch(() => null);
         if (!active) return;
-        if (rz) setReadyz(rz);
-        if (personaResp?.personas?.length) {
-          setPersonas(personaResp.personas);
+        if (rz) {
+          setReadyz(rz);
+          setBackendConnected(true);
         }
 
         const existingToken = getAccessToken();
@@ -230,27 +227,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           try {
             const me = await apiClient.me();
             if (!active) return;
+            setView(defaultViewForRole(me.role));
             await hydrateAfterAuth(me);
-            setLoadingAuth(false);
-            return;
           } catch {
             setAccessToken(null);
+            if (active) setUser(null);
           }
         }
-
-        // Auto-authenticate first demo persona (Lucía Fernández) for immediate 1-tap «Abrí y tocá»
-        const defaultEmail = personaResp?.personas?.[0]?.email ?? 'lucia@musicgym.demo';
-        const loginRes = await apiClient.login(defaultEmail);
-        if (!active) return;
-        setAccessToken(loginRes.access_token);
-        await hydrateAfterAuth(loginRes.user);
-      } catch {
-        if (!active) return;
-        setBackendConnected(false);
       } finally {
         if (active) setLoadingAuth(false);
       }
     };
+
     void boot();
     return () => {
       active = false;
@@ -258,17 +246,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [hydrateAfterAuth]);
 
-  // Auto-flush outbox when connectivity returns
+  // Auto-flush outbox when connectivity returns and user is logged in
   useEffect(() => {
-    if (isOnline && backendConnected && pendingOutboxCount > 0) {
+    if (user && isOnline && backendConnected && pendingOutboxCount > 0) {
       void flushOfflineOutbox().then(() => refreshOutboxCount());
     }
-  }, [isOnline, backendConnected, pendingOutboxCount, refreshOutboxCount]);
+  }, [user, isOnline, backendConnected, pendingOutboxCount, refreshOutboxCount]);
 
   const setNoteNaming = useCallback(
     (naming: NoteNaming) => {
       setNoteNamingState(naming);
-      setUser((prev) => ({ ...prev, note_naming: naming }));
+      setUser((prev) => (prev ? { ...prev, note_naming: naming } : prev));
       if (backendConnected) {
         void apiClient.updateProfile({ note_naming: naming }).catch(() => undefined);
       }
@@ -295,7 +283,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         view,
         setView,
-        personas,
         user,
         profile,
         routines,
@@ -314,7 +301,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setTextScale,
         completedSession,
         setCompletedSession,
-        switchPersona,
+        login,
+        register,
+        logout,
         selectRoutine,
         refreshRoutines,
         refreshProfile,

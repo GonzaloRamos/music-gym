@@ -39,7 +39,7 @@ export const DegradationBadge: React.FC<{
     return (
       <span className="badge badge-petrol">
         <WifiOff size={13} aria-hidden="true" />
-        L3 · Modo sin red OK
+        Modo sin conexión
       </span>
     );
   }
@@ -47,7 +47,7 @@ export const DegradationBadge: React.FC<{
     return (
       <span className="badge badge-det">
         <ShieldCheck size={13} aria-hidden="true" />
-        L2 · Plantillas determinísticas
+        Modo sin IA (plantillas base)
       </span>
     );
   }
@@ -55,7 +55,7 @@ export const DegradationBadge: React.FC<{
     return (
       <span className="badge badge-blue">
         <Cpu size={13} aria-hidden="true" />
-        Full Local · Ollama ($0)
+        Modo Local · Ollama ($0)
       </span>
     );
   }
@@ -63,58 +63,14 @@ export const DegradationBadge: React.FC<{
     return (
       <span className="badge badge-amber">
         <AlertTriangle size={13} aria-hidden="true" />
-        L1 · Fallback ligero activo
+        Respaldo ligero activo
       </span>
     );
   }
   return (
     <span className="badge badge-ai">
       <Sparkles size={13} aria-hidden="true" />
-      L0 · Híbrido (Gemini → Ollama → L2)
-    </span>
-  );
-};
-
-export const ProviderSourceBadge: React.FC<{
-  source?: string | null;
-  modelKey?: string | null;
-  degraded?: boolean;
-  latencyMs?: number;
-  tokensIn?: number;
-  tokensOut?: number;
-}> = ({ source, modelKey, degraded, latencyMs, tokensIn, tokensOut }) => {
-  const isLocal = modelKey?.startsWith('ollama:') || modelKey?.includes('qwen') || modelKey?.includes('llama') || modelKey?.includes('gemma') || modelKey?.includes('phi3');
-  const isGemini = modelKey?.startsWith('gemini');
-  const isTemplate = source === 'template' || source === 'deterministic_parser' || degraded;
-
-  let label = 'Plantilla determinística L2';
-  let cls = 'badge-det';
-
-  if (!isTemplate && isGemini) {
-    label = `Gemini (${modelKey})`;
-    cls = 'badge-ai';
-  } else if (!isTemplate && isLocal) {
-    label = `Ollama Local (${modelKey?.replace(/^ollama:/, '')})`;
-    cls = 'badge-blue';
-  } else if (modelKey && !isTemplate) {
-    label = modelKey;
-    cls = 'badge-ai';
-  }
-
-  return (
-    <span className="row" style={{ gap: '0.4rem' }}>
-      <span className={`badge ${cls}`}>{label}</span>
-      {degraded && (
-        <span className="badge badge-amber">Fallback seguro (HTTP 200 · sin cargo de cuota)</span>
-      )}
-      {typeof latencyMs === 'number' && latencyMs > 0 && (
-        <span className="badge badge-petrol mono">{latencyMs} ms</span>
-      )}
-      {typeof tokensIn === 'number' && (tokensIn > 0 || (tokensOut ?? 0) > 0) && (
-        <span className="badge badge-petrol mono">
-          {tokensIn}→{tokensOut ?? 0} tok
-        </span>
-      )}
+      Modo Híbrido (Gemini + respaldo local)
     </span>
   );
 };
@@ -132,7 +88,7 @@ export const RulesSeal: React.FC<{
       <div className="row-between">
         <strong className="row" style={{ gap: '0.4rem' }}>
           {ok ? <ShieldCheck size={18} aria-hidden="true" /> : <ShieldAlert size={18} aria-hidden="true" />}
-          {ok ? 'Validado por reglas determinísticas (I1–I15 OK)' : `Invariantes pendientes (${violations.length})`}
+          {ok ? 'Rutina equilibrada y lista para tocar' : `Ajustes recomendados (${violations.length})`}
         </strong>
         <span className="mono" style={{ fontSize: '0.82rem' }}>
           Total {Math.round(totalSeconds / 60)} min · Fases {Math.round(warmupPct)}/{Math.round(corePct)}/{Math.round(cooldownPct)}%
@@ -141,9 +97,7 @@ export const RulesSeal: React.FC<{
       {!ok && (
         <ul style={{ margin: '0.45rem 0 0', paddingLeft: '1.15rem', fontSize: '0.85rem' }}>
           {violations.map((v, idx) => (
-            <li key={`${v.code}-${idx}`}>
-              <strong className="mono">{v.code}</strong>: {v.message}
-            </li>
+            <li key={`${v.code}-${idx}`}>{v.message}</li>
           ))}
         </ul>
       )}

@@ -79,7 +79,7 @@ export const AdminConsoleView: React.FC = () => {
   const [dailyBudget, setDailyBudget] = useState<number>(config.daily_budget_usd);
   const [monthlyBudget, setMonthlyBudget] = useState<number>(config.monthly_budget_usd);
   const [killReason, setKillReason] = useState<string>(
-    config.kill_switch_reason ?? 'Mantenimiento preventivo o prueba de degradación L2'
+    config.kill_switch_reason ?? 'Mantenimiento preventivo o pausa temporal de IA'
   );
 
   // Ollama SSE pull state
@@ -87,7 +87,8 @@ export const AdminConsoleView: React.FC = () => {
   const [pullProgress, setPullProgress] = useState<OllamaPullProgress | null>(null);
   const pullAbortRef = useRef<AbortController | null>(null);
 
-  const isAdminRole = user.role === 'platform_admin' || user.role === 'school_admin';
+  const isAdminRole =
+    user !== null && (user.role === 'platform_admin' || user.role === 'school_admin');
 
   const loadAll = useCallback(async () => {
     if (!backendConnected || !isAdminRole) return;
@@ -129,7 +130,7 @@ export const AdminConsoleView: React.FC = () => {
     return () => {
       pullAbortRef.current?.abort();
     };
-  }, [loadAll, user.user_id]);
+  }, [loadAll, user?.user_id]);
 
   const applyConfigPatch = async (
     patch: Partial<AiRuntimeConfig>,
@@ -156,8 +157,8 @@ export const AdminConsoleView: React.FC = () => {
     void applyConfigPatch(
       { execution_mode: mode },
       mode === 'full_local'
-        ? 'Modo Full Local (Ollama — $0 / Sin egreso de datos) activado y auditado.'
-        : 'Modo Híbrido (Gemini → Fallback → Ollama Local → L2) activado y auditado.'
+        ? 'Modo Local (Ollama — $0 / Sin egreso de datos) activado y auditado.'
+        : 'Modo Híbrido (Gemini + respaldo local) activado y auditado.'
     );
   };
 
@@ -258,8 +259,8 @@ export const AdminConsoleView: React.FC = () => {
         kill_switch_reason: turningOn ? killReason.trim() : null,
       },
       turningOn
-        ? 'Kill Switch activado: todo el tráfico pasa de inmediato a plantillas determinísticas L2.'
-        : 'Kill Switch desactivado: se restaura el ruteo normal.'
+        ? 'Interruptor de emergencia activado: el sistema opera en modo sin IA usando plantillas base.'
+        : 'Interruptor de emergencia desactivado: se restaura la operación normal.'
     );
   };
 
@@ -271,10 +272,10 @@ export const AdminConsoleView: React.FC = () => {
           <div>
             <h1 className="card-title" style={{ fontSize: '1.28rem' }}>
               <Shield size={21} aria-hidden="true" />
-              Consola de Administración, IA Runtime (ADR-16) y Gestor Ollama (H7)
+              Configuración de IA y Administración
             </h1>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.86rem', color: 'var(--muted)' }}>
-              Todo cambio de modo, modelo o kill switch se registra en el audit log encadenado por SHA-256.
+              Todo cambio de modo, modelo o interruptor de emergencia queda registrado en la auditoría.
             </p>
           </div>
           <div className="row">
@@ -305,9 +306,9 @@ export const AdminConsoleView: React.FC = () => {
       {/* 1. Prominent Modo de IA Toggle (ADR-16) */}
       <section className="card stack" aria-label="Modo de ejecución de IA">
         <div className="card-header">
-          <h2 className="card-title">Modo de IA en caliente (ADR-16)</h2>
+          <h2 className="card-title">Modo de ejecución de IA</h2>
           <span className="badge badge-petrol">
-            Clave Gemini en servidor: {config.gemini_api_key_configured ? 'Configurada ✓' : 'No configurada (usa Ollama/L2)'}
+            Clave Gemini en servidor: {config.gemini_api_key_configured ? 'Configurada ✓' : 'No configurada (usa respaldo local)'}
           </span>
         </div>
 
@@ -329,14 +330,14 @@ export const AdminConsoleView: React.FC = () => {
             <div className="row-between" style={{ marginBottom: '0.4rem' }}>
               <strong className="row" style={{ gap: '0.45rem', color: 'var(--data-blue)', fontSize: '1.02rem' }}>
                 <Cpu size={20} aria-hidden="true" />
-                Full Local (Ollama — $0 / Sin egreso de datos)
+                Modo Local (Ollama — $0 / Sin egreso de datos)
               </strong>
               {config.execution_mode === 'full_local' && (
                 <span className="badge badge-blue">ACTIVO</span>
               )}
             </div>
             <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-              Cero tráfico hacia APIs cloud externas. Ejecuta 100% en tu host vía Ollama SLM ({config.active_ollama_model}) con respaldo determinístico L2.
+              Cero tráfico hacia servicios externos. Ejecuta localmente vía Ollama ({config.active_ollama_model}) con respaldo automático en plantillas base.
             </p>
           </button>
 
@@ -357,14 +358,14 @@ export const AdminConsoleView: React.FC = () => {
             <div className="row-between" style={{ marginBottom: '0.4rem' }}>
               <strong className="row" style={{ gap: '0.45rem', color: 'var(--ai-orange-ink)', fontSize: '1.02rem' }}>
                 <Cloud size={20} aria-hidden="true" />
-                Híbrido (Gemini → Fallback → Ollama Local → L2)
+                Modo Híbrido (Gemini + respaldo local)
               </strong>
               {config.execution_mode === 'hybrid_gemini' && (
                 <span className="badge badge-ai">ACTIVO</span>
               )}
             </div>
             <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-              Prioriza Gemini ({config.gemini_primary_model}) y degrada automáticamente a {config.gemini_fallback_model}, Ollama ({config.active_ollama_model}) y plantilla L2.
+              Prioriza Gemini ({config.gemini_primary_model}) con respaldo automático en {config.gemini_fallback_model}, Ollama ({config.active_ollama_model}) y plantillas base.
             </p>
           </button>
         </div>
@@ -404,12 +405,12 @@ export const AdminConsoleView: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Gestor Dinámico de Modelos Ollama (H7) */}
-      <section className="card stack" aria-label="Gestor de Modelos Ollama" data-testid="ollama-manager">
+      {/* 2. Gestor de Modelos Locales (Ollama) */}
+      <section className="card stack" aria-label="Gestor de Modelos Locales Ollama" data-testid="ollama-manager">
         <div className="card-header">
           <h2 className="card-title">
             <Cpu size={19} aria-hidden="true" />
-            Gestor de Modelos Ollama Locales (H7 · Catálogo curado bajo consumo)
+            Gestor de Modelos Locales (Ollama)
           </h2>
           <div className="row">
             <span className={`badge ${ollamaData.ollama_reachable ? 'badge-det' : 'badge-amber'}`}>
@@ -640,17 +641,17 @@ export const AdminConsoleView: React.FC = () => {
           <div className="card-header">
             <h2 className="card-title" style={{ color: 'var(--danger-red)' }}>
               <AlertOctagon size={19} aria-hidden="true" />
-              Kill Switch Global de IA (Reversible y Auditado)
+              Interruptor de emergencia (Modo sin IA)
             </h2>
             <span className={`badge ${config.kill_switch_active ? 'badge-red' : 'badge-det'}`}>
-              {config.kill_switch_active ? 'KILL SWITCH ACTIVO (L2)' : 'Operación normal'}
+              {config.kill_switch_active ? 'MODO SIN IA ACTIVO' : 'Operación normal'}
             </span>
           </div>
 
           <div className={`callout ${config.kill_switch_active ? 'danger' : 'warn'}`}>
-            <strong>Vista previa de impacto:</strong> al activar el Kill Switch, todos los pedidos de IA
-            de todos los tenants responden con HTTP 200 degradado mediante plantillas determinísticas L2
-            (sin gastar presupuesto ni cuota de usuario). El atril, metrónomo, MEI y progreso siguen al 100%.
+            <strong>Vista previa de impacto:</strong> al activar este interruptor, todas las solicitudes de asistencia
+            se resuelven de inmediato con plantillas base (sin consumo de presupuesto ni cuota de usuario). El atril,
+            metrónomo, partituras y progreso siguen funcionando al 100%.
           </div>
 
           <div className="field">
@@ -673,7 +674,7 @@ export const AdminConsoleView: React.FC = () => {
               data-testid="kill-switch-btn"
               onClick={handleToggleKillSwitch}
             >
-              {config.kill_switch_active ? 'Revertir Kill Switch (volver a IA)' : 'Activar Kill Switch → L2 inmediato'}
+              {config.kill_switch_active ? 'Restaurar operación normal' : 'Activar modo sin IA'}
             </button>
           </div>
         </section>

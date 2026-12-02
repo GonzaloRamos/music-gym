@@ -10,7 +10,6 @@ import { Activity, BookOpen, CalendarCheck2, Send, Sliders } from 'lucide-react'
 import { apiClient } from '../../api/client';
 import { OFFLINE_PROGRESS_SUMMARY } from '../../api/demoFallback';
 import { FretboardDiagram, type FretDot } from '../../components/FretboardDiagram';
-import { ProviderSourceBadge } from '../../components/StatusBadges';
 import { formatNotasPorSegundo, formatNoteName, TECHNIQUE_LABELS } from '../../i18n/esAR';
 import { useApp } from '../../state/AppContext';
 import type { ProgressSummary, Technique, TheoryQueryResponse } from '../../types/api';
@@ -293,15 +292,15 @@ export const ProgressTheoryView: React.FC = () => {
         </section>
       </div>
 
-      {/* Interactive Consulta Teórica F7 + Fretboard Visualizer */}
-      <section className="card stack" aria-label="Consulta Teórica F7">
+      {/* Interactive Music Theory Helper + Fretboard Visualizer */}
+      <section className="card stack" aria-label="Consultor de Teoría Musical">
         <div className="card-header">
           <h2 className="card-title">
             <BookOpen size={19} aria-hidden="true" />
-            Consulta Teórica F7 (SLM/Gemini → consulta.v1 → Motor Determinístico)
+            Consultor de Teoría Musical
           </h2>
           <span className="badge badge-det">
-            0 alucinaciones armónicas · Cifrado {noteNaming === 'doremi' ? 'Do-Re-Mi' : 'C-D-E'}
+            Cifrado {noteNaming === 'doremi' ? 'Do-Re-Mi' : 'C-D-E'}
           </span>
         </div>
 
@@ -338,14 +337,14 @@ export const ProgressTheoryView: React.FC = () => {
 
             <div className="row" style={{ alignItems: 'flex-end' }}>
               <div className="field" style={{ flex: 1 }}>
-                <label htmlFor="f7-guided-op">Modo guiado (consulta.v1 directa)</label>
+                <label htmlFor="f7-guided-op">Consulta guiada</label>
                 <select
                   id="f7-guided-op"
                   className="select"
                   value={guidedOp}
                   onChange={(e) => setGuidedOp(e.target.value)}
                 >
-                  <option value="auto">Automático (SLM / Parser NL)</option>
+                  <option value="auto">Pregunta libre</option>
                   <option value="enarmonias">Enarmonías de acorde</option>
                   <option value="acorde_notas">Notas de acorde</option>
                   <option value="escala_notas">Notas de escala</option>
@@ -411,18 +410,9 @@ export const ProgressTheoryView: React.FC = () => {
 
         {theoryResp && (
           <div className="stack" data-testid="f7-result">
-            <ProviderSourceBadge
-              source={theoryResp.source}
-              modelKey={theoryResp.model_key}
-              degraded={theoryResp.degraded}
-              latencyMs={theoryResp.latency_ms}
-              tokensIn={theoryResp.tokens_in}
-              tokensOut={theoryResp.tokens_out}
-            />
-
             <div className="callout det">
               <strong style={{ display: 'block', marginBottom: '0.25rem' }}>
-                Respuesta determinística verificada:
+                Resultado
               </strong>
               <p style={{ margin: 0, fontSize: '0.96rem' }}>{theoryResp.answer_text}</p>
             </div>

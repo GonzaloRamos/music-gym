@@ -216,12 +216,20 @@ async def remix_routine(
     catalog = await repo.list_exercises(ctx.tenant_id)
     catalog_by_id = {ex["id"]: ex for ex in catalog}
 
-    resolved = apply_remix(
-        base_dsl=detail["dsl"],
-        remix_req=body.model_dump(mode="json"),
-        profile=profile,
-        catalog_by_id=catalog_by_id,
-    )
+    try:
+        resolved = apply_remix(
+            base_dsl=detail["dsl"],
+            remix_req=body.model_dump(mode="json"),
+            profile=profile,
+            catalog_by_id=catalog_by_id,
+        )
+    except ValueError as exc:
+        raise ProblemError(
+            status=422,
+            code="VALIDATION_ERROR",
+            title="No se pudo aplicar el cambio en la rutina",
+            detail=str(exc),
+        ) from exc
 
     valid = len(resolved.violations) == 0
     if body.commit and valid:

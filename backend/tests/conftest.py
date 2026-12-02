@@ -14,6 +14,7 @@ from app.ai.pipeline import AIPipeline
 from app.core.config import Settings, get_settings
 from app.core.telemetry import telemetry
 from app.db.memory_repo import MemoryRepository
+from app.db.seed_data import DEMO_USER_PASSWORDS
 from app.deps import get_ai_gateway, get_ai_pipeline, get_ollama_manager, get_repo
 from app.main import create_app
 
@@ -74,8 +75,9 @@ async def client(app_with_memory) -> httpx.AsyncClient:
         yield ac
 
 
-async def login_as(client: httpx.AsyncClient, email: str) -> dict[str, str]:
-    resp = await client.post("/v1/auth/login", json={"email": email})
+async def login_as(client: httpx.AsyncClient, email: str, password: str | None = None) -> dict[str, str]:
+    pw = password if password is not None else DEMO_USER_PASSWORDS[email]
+    resp = await client.post("/v1/auth/login", json={"identifier": email, "password": pw})
     assert resp.status_code == 200, resp.text
     token = resp.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

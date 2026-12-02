@@ -16,7 +16,6 @@ import type {
   AuditLogResponse,
   AuthUser,
   CalibrationResult,
-  DemoPersona,
   ExerciseItem,
   JobAccepted,
   JobStatus,
@@ -26,6 +25,7 @@ import type {
   ProblemDetails,
   ProgressSummary,
   ReadyzResponse,
+  RegisterRequest,
   RemixRequest,
   RemixResponse,
   RoundResultResponse,
@@ -256,14 +256,16 @@ export const apiClient = {
   readyz: () => apiFetch<ReadyzResponse>('/readyz', { skipAuth: true }),
 
   // Auth
-  listPersonas: () =>
-    apiFetch<{ auth_mode: 'local' | 'cognito'; personas: DemoPersona[] }>('/v1/auth/personas', {
-      skipAuth: true,
-    }),
-  login: (email: string, password?: string) =>
+  login: (identifier: string, password: string) =>
     apiFetch<LoginResponse>('/v1/auth/login', {
       method: 'POST',
-      body: password ? { email, password } : { email },
+      body: { identifier, password },
+      skipAuth: true,
+    }),
+  register: (payload: RegisterRequest) =>
+    apiFetch<LoginResponse>('/v1/auth/register', {
+      method: 'POST',
+      body: payload,
       skipAuth: true,
     }),
   me: () => apiFetch<AuthUser>('/v1/auth/me'),

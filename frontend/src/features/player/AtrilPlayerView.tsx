@@ -473,7 +473,7 @@ export const AtrilPlayerView: React.FC = () => {
               </span>
             )}
             <span className="badge badge-petrol" title="Funciona con teclado o pedal Bluetooth">
-              [pedal OK]
+              Pedal / Teclado
             </span>
             <button
               type="button"
@@ -638,7 +638,7 @@ export const AtrilPlayerView: React.FC = () => {
           <div className="field" style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--line)' }}>
             <div className="row-between">
               <label htmlFor="manual-tempo-slider">
-                Ajuste manual en vivo (sin redibujar partitura)
+                Ajuste de velocidad en vivo
               </label>
               <span className="mono" style={{ fontWeight: 700, color: 'var(--petrol)' }}>
                 {Math.round(manualFactor * 100)}%

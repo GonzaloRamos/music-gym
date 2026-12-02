@@ -260,7 +260,7 @@ export const PostSessionView: React.FC = () => {
                   {preview.explanation}
                 </span>
                 <span className="badge badge-petrol mono">
-                  Próximo objetivo: {preview.next_bpm_target} BPM
+                  Próximo objetivo sugerido: {preview.next_bpm_target} BPM
                 </span>
               </div>
             </div>
@@ -268,12 +268,12 @@ export const PostSessionView: React.FC = () => {
         </div>
       </section>
 
-      {/* Optional Pain Check + Ley 25.326 Local-Only Default */}
+      {/* Optional Pain Check */}
       <section className="card">
         <div className="card-header">
           <h2 className="card-title">
             <Lock size={18} aria-hidden="true" />
-            Control de molestias (opcional · privacidad Ley 25.326)
+            ¿Sentiste alguna molestia física? (opcional)
           </h2>
           <HealthSemaphoreBadge semaphore={derivedSemaphore} showDetail />
         </div>
@@ -326,10 +326,10 @@ export const PostSessionView: React.FC = () => {
               style={{ width: 20, height: 20 }}
             />
             <span>
-              Dar consentimiento explícito para sincronizar detalle de molestia (desactivado por defecto = solo en tu dispositivo)
+              Compartir este registro de molestia con mi docente
             </span>
           </label>
-          <p style={{ margin: '0.35rem 0 0', fontSize: '0.83rem' }}>{UX_COPY.ley25326Privacy}</p>
+          <p style={{ margin: '0.35rem 0 0', fontSize: '0.83rem' }}>{UX_COPY.painPrivacyNote}</p>
         </div>
 
         {derivedSemaphore === 'red' && (
@@ -358,16 +358,16 @@ export const PostSessionView: React.FC = () => {
         </div>
       </section>
 
-      {/* Grounded <=3-line AI / Template Summary */}
+      {/* Session Summary */}
       {completionResult && (
         <section className="card" data-testid="postsession-summary">
           <div className="card-header">
             <h2 className="card-title">
               <Sparkles size={18} aria-hidden="true" />
-              Resumen de sesión ({completionResult.coaching_source === 'ai' ? 'IA fundamentada en tus reglas' : 'Plantilla determinística'})
+              Resumen de tu sesión
             </h2>
             {savedOfflineNotice && (
-              <span className="badge badge-petrol">Guardado en cola local [sin red OK]</span>
+              <span className="badge badge-petrol">Guardado localmente (se sincronizará al volver la red)</span>
             )}
           </div>
           <p style={{ margin: '0 0 0.65rem', fontSize: '0.96rem' }}>

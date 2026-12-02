@@ -315,7 +315,7 @@ export const OnboardingRampView: React.FC = () => {
                   onChange={(e) => setMinutesPerDay(Number(e.target.value))}
                 />
                 <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
-                  El motor determinístico mantiene siempre 22% calor / 68% núcleo / 10% calma.
+                  Mantiene siempre proporciones equilibradas de calor, núcleo y vuelta a la calma.
                 </span>
               </div>
 

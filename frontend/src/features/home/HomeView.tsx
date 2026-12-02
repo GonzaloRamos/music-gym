@@ -41,7 +41,7 @@ export const HomeView: React.FC = () => {
   const [switchingId, setSwitchingId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!backendConnected) return;
+    if (!backendConnected || !user) return;
     let active = true;
     void Promise.all([
       apiClient.getProgressSummary().catch(() => null),
@@ -54,7 +54,7 @@ export const HomeView: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [backendConnected, user.user_id]);
+  }, [backendConnected, user]);
 
   const manifest = activeRoutine.manifest;
   const firstCoreRound = manifest.rounds.find((r) => r.phase === 'core') ?? manifest.rounds[0];
@@ -82,10 +82,10 @@ export const HomeView: React.FC = () => {
         <div className="row-between" style={{ alignItems: 'flex-start', gap: '1.25rem' }}>
           <div className="stack" style={{ flex: '1 1 420px', gap: '0.65rem' }}>
             <div className="row">
-              <span className="badge badge-petrol">Abrí y tocá · ≤ 2 toques</span>
+              <span className="badge badge-petrol">Tu sesión de hoy</span>
               <span className="badge badge-det">
                 <ShieldCheck size={13} aria-hidden="true" />
-                Tempos calculados sobre tu perfil
+                Tempos adaptados a tu perfil
               </span>
               {assignments.length > 0 && (
                 <span className="badge badge-human">Asignada por docente</span>
@@ -100,7 +100,7 @@ export const HomeView: React.FC = () => {
               {formatMinutes(manifest.total_duration_s)} · Tonalidad{' '}
               <strong>{formatKeyName(manifest.key, noteNaming)}</strong> ·{' '}
               {INSTRUMENT_LABELS[manifest.instrument.type]} ({TUNING_LABELS[manifest.instrument.tuning_name]}) ·{' '}
-              {manifest.rounds.length} rounds precargados con partitura MEI + tablatura.
+              {manifest.rounds.length} rounds con partitura y tablatura.
             </p>
 
             {/* Phase strip preview */}
@@ -154,7 +154,7 @@ export const HomeView: React.FC = () => {
                 onClick={() => setView('editor')}
               >
                 <Sliders size={18} aria-hidden="true" />
-                <span>Editar o pedir cambio a la IA</span>
+                <span>Personalizar rutina</span>
               </button>
 
               <button
@@ -201,9 +201,9 @@ export const HomeView: React.FC = () => {
                 </span>
               </div>
               <div className="row-between">
-                <span style={{ color: 'var(--muted)' }}>Cuota IA mensual</span>
+                <span style={{ color: 'var(--muted)' }}>Consultas del asistente</span>
                 <strong className="mono">
-                  {Math.max(0, user.ai_quota_limit - user.ai_quota_used)} / {user.ai_quota_limit} pedidos
+                  {user ? `${Math.max(0, user.ai_quota_limit - user.ai_quota_used)} / ${user.ai_quota_limit}` : '—'}
                 </strong>
               </div>
             </div>
@@ -283,7 +283,7 @@ export const HomeView: React.FC = () => {
                   </p>
                   <div className="row">
                     <button type="button" className="btn btn-sm btn-ai" onClick={() => setView('editor')}>
-                      Sumarlo con el Editor / IA
+                      Sumarlo en el Editor
                     </button>
                     <button type="button" className="btn btn-sm" onClick={() => setView('progress')}>
                       Ver curvas de notas/s

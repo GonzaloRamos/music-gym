@@ -100,8 +100,8 @@ export const LEVEL_LABELS: Record<SkillLevel, string> = {
 };
 
 export const TEMPO_PROFILE_LABELS: Record<TempoProfile, string> = {
-  steady: 'Continuo',
-  conservative: 'Conservador (60 / 70 / 80%)',
+  steady: 'Constante',
+  conservative: 'Suave (60 / 70 / 80%)',
   standard: 'Estándar (70 / 84 / 100%)',
   challenge: 'Desafío (75 / 90 / 105%)',
 };
@@ -159,27 +159,27 @@ export function formatRoleLabel(role: string): string {
 }
 
 export const AI_STAGE_COPY: Record<string, string> = {
-  queued: 'En cola para procesar…',
-  sanitizing: 'Interpretando tu objetivo…',
-  interpreting: 'Interpretando tu objetivo…',
+  queued: 'Preparando tu propuesta…',
+  sanitizing: 'Interpretando tu pedido…',
+  interpreting: 'Interpretando tu pedido…',
   searching: 'Buscando ejercicios compatibles…',
-  planning: 'Armando propuesta con IA…',
-  validating: 'Validando reglas determinísticas I1–I15…',
-  rendering: 'Generando partitura MEI y tablatura…',
-  completed: '¡Listo! Revisá la propuesta antes de aplicarla.',
-  succeeded: '¡Listo! Revisá la propuesta antes de aplicarla.',
-  degraded: 'Resuelto con plantilla determinística L2 (sin descontar cuota).',
+  planning: 'Armando propuesta…',
+  validating: 'Ajustando tiempos y balance de fases…',
+  rendering: 'Generando partitura y tablatura…',
+  completed: '¡Listo! Revisá los cambios antes de aplicarlos.',
+  succeeded: '¡Listo! Revisá los cambios antes de aplicarlos.',
+  degraded: 'Propuesta armada con rutina base según tu perfil (sin descontar cuota).',
   cancelled: 'Pedido cancelado — no se descontó cuota.',
 };
 
 export const UX_COPY = {
   aiVsRulesBanner:
-    'Los tempos, tiempos y digitaciones los calcula el motor determinístico Music Gym con tu perfil; la IA solo propone selección y orden.',
+    'Los tempos, tiempos y digitaciones se calculan automáticamente sobre tu perfil; revisá y ajustá cada round a tu gusto.',
   humanInTheLoop: 'Revisá los cambios antes de aplicarlos; podés desmarcar los que no quieras.',
-  offlineAiNotice: 'La IA necesita conexión; tus rutinas, el metrónomo, la partitura y tu progreso funcionan igual.',
+  offlineAiNotice: 'El asistente necesita conexión; tus rutinas, el metrónomo, la partitura y tu progreso funcionan igual.',
   nonPunitiveConsistency: 'Constancia semanal: el descanso planificado también entrena tus tendones.',
   medicalAdvisory:
     'Si la molestia sigue o empeora, consultá a un médico o kinesiólogo. Mientras tanto armamos sesiones suaves sin alta intensidad.',
-  ley25326Privacy:
-    'Ley 25.326: el puntaje numérico de dolor queda solo en tu dispositivo por defecto. Al docente solo llega un semáforo de salud si vos das consentimiento explícito.',
+  painPrivacyNote:
+    'Se guarda solo en tu dispositivo salvo que elijas compartirla con tu docente.',
 };

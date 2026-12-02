@@ -1,11 +1,5 @@
 /**
- * Music Gym — Routine Editor, Deterministic Manual Remix & AI Diff Panel (F1, F2, ADR-04)
- * - Left panel: Source of truth routine timeline, WCAG 2.5.7 drag-free accessible reorder (Up/Down),
- *   lock/unlock, rescale 10-120 min, transpose, tempo profile, tuning, swap from catalog, fork, live I1-I15 rules seal.
- * - Right panel: Natural-language prompt, fetch-based SSE stage progress (NEVER JWT in URL!),
- *   Cancel button (does not deduct quota), colorblind-safe + - ~ = diff with checkboxes,
- *   rationale, Provider/Fallback badge (Gemini / Ollama Local / Plantilla L2 + latency/tokens),
- *   [Aplicar] / [Descartar] / [Deshacer].
+ * Music Gym — Routine Editor, Full Round CRUD (H10), Manual Adjustments & Routine Assistant (H9)
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,33 +8,39 @@ import {
   ArrowUp,
   Copy,
   Lock,
+  Pencil,
   Play,
+  Plus,
   Send,
   Sliders,
   Sparkles,
+  Trash2,
   Undo2,
   Unlock,
   XCircle,
 } from 'lucide-react';
 import { apiClient, ApiError } from '../../api/client';
+import { RulesSeal } from '../../components/StatusBadges';
 import { validateRoundsPreview } from '../../engine';
 import {
   AI_STAGE_COPY,
   formatKeyName,
   formatMinutes,
+  PHASE_LABELS,
   PHASE_SHORT_LABELS,
   TECHNIQUE_LABELS,
   TEMPO_PROFILE_LABELS,
   TUNING_LABELS,
   UX_COPY,
 } from '../../i18n/esAR';
-import { ProviderSourceBadge, RulesSeal } from '../../components/StatusBadges';
 import { useApp } from '../../state/AppContext';
 import type {
   ExerciseItem,
   InvariantViolation,
   JobAccepted,
   JobStatus,
+  ManifestRound,
+  PhaseType,
   PlanOp,
   RoutineDetail,
   TempoProfile,
@@ -84,26 +84,26 @@ function buildDiffRowsFromJob(job: JobStatus, currentRoutine: RoutineDetail): Di
       } else if (op.op === 'insert') {
         symbol = '+';
         label = op.label || `Nuevo round en fase ${op.phase ?? 'núcleo'}`;
-        detail = op.candidate ? `Catálogo ${op.candidate}` : 'Agregado por propuesta';
+        detail = 'Agregado en la propuesta';
       } else if (op.op === 'remove') {
         symbol = '-';
         label = `Quitar R${op.slot ?? '?'} ${targetRound?.label ?? ''}`;
         detail = targetRound ? `${Math.round(targetRound.duration_s / 60)}' → 0'` : '';
       } else if (op.op === 'set_total') {
         symbol = '~';
-        label = `Escalar duración total a ${op.total_minutes ?? 30} min`;
-        detail = 'Recalculado por motor determinístico (22/68/10)';
+        label = `Ajustar duración total a ${op.total_minutes ?? 30} min`;
+        detail = 'Recalculado manteniendo proporciones de fases';
       } else if (op.op === 'set_key') {
         symbol = '~';
         label = `Transponer tonalidad a ${op.key ?? 'A'}`;
-        detail = 'Digitación optimizada por Viterbi';
+        detail = 'Digitación optimizada para tu instrumento';
       } else if (op.op === 'set_tempo_profile') {
         symbol = '~';
-        label = `Cambiar perfil de tempo a ${op.tempo_profile ?? 'standard'}`;
+        label = `Cambiar perfil de intensidad a ${op.tempo_profile ?? 'estándar'}`;
       } else {
         symbol = '~';
         label = `Ajustar R${op.slot ?? '?'} ${targetRound?.label ?? ''}`;
-        detail = op.candidate ? `Reemplazar por ${op.candidate}` : 'Ajuste propuesto';
+        detail = 'Ajuste sugerido';
       }
 
       return {
@@ -118,7 +118,6 @@ function buildDiffRowsFromJob(job: JobStatus, currentRoutine: RoutineDetail): Di
     });
   }
 
-  // Fallback diff summary when job generated a complete routine proposal
   const proposedRoutine = result.routine as RoutineDetail | undefined;
   if (proposedRoutine?.manifest?.rounds) {
     return proposedRoutine.manifest.rounds.map((r, idx) => ({
@@ -137,7 +136,7 @@ function buildDiffRowsFromJob(job: JobStatus, currentRoutine: RoutineDetail): Di
       id: 'default-scale',
       symbol: '~',
       label: 'Ajuste de duración y balance de fases',
-      detail: 'Validado por invariantes determinísticas I1–I15',
+      detail: 'Equilibrado según tu perfil',
       checked: true,
       locked: false,
       opPayload: { op: 'set_total', total_minutes: 30 },
@@ -164,7 +163,7 @@ export const EditorRemixView: React.FC = () => {
   const [remixBusy, setRemixBusy] = useState<boolean>(false);
   const [remixFeedback, setRemixFeedback] = useState<string | null>(null);
 
-  // Manual remix controls
+  // Manual global adjustments
   const [targetMinutes, setTargetMinutes] = useState<number>(
     Math.round(activeRoutine.manifest.total_duration_s / 60)
   );
@@ -174,11 +173,29 @@ export const EditorRemixView: React.FC = () => {
     activeRoutine.manifest.instrument.tuning_name
   );
   const [catalog, setCatalog] = useState<ExerciseItem[]>([]);
-  const [swapSlot, setSwapSlot] = useState<number | null>(null);
 
-  // AI Proposal & SSE State
+  // H10 Add Round inline form state
+  const [showAddForm, setShowAddForm] = useState<boolean>(false);
+  const [addPhase, setAddPhase] = useState<PhaseType>('core');
+  const [addSearch, setAddSearch] = useState<string>('');
+  const [addExerciseId, setAddExerciseId] = useState<string>('');
+  const [addDurationMin, setAddDurationMin] = useState<number>(3);
+  const [addKey, setAddKey] = useState<string>(activeRoutine.manifest.key);
+  const [addTempoProfile, setAddTempoProfile] = useState<TempoProfile>('standard');
+  const [addLabel, setAddLabel] = useState<string>('');
+
+  // H10 Edit Round inline drawer state
+  const [editingSlot, setEditingSlot] = useState<number | null>(null);
+  const [editLabel, setEditLabel] = useState<string>('');
+  const [editExerciseId, setEditExerciseId] = useState<string>('');
+  const [editPhase, setEditPhase] = useState<PhaseType>('core');
+  const [editDurationMin, setEditDurationMin] = useState<number>(3);
+  const [editKey, setEditKey] = useState<string>(activeRoutine.manifest.key);
+  const [editTempoProfile, setEditTempoProfile] = useState<TempoProfile>('standard');
+
+  // Routine Assistant & SSE State
   const [prompt, setPrompt] = useState<string>('');
-  const [aiMode, setAiMode] = useState<'edit' | 'generate'>('edit');
+  const [assistantMode, setAssistantMode] = useState<'edit' | 'generate'>('edit');
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [jobStage, setJobStage] = useState<string | null>(null);
   const [jobProgress, setJobProgress] = useState<number>(0);
@@ -194,21 +211,38 @@ export const EditorRemixView: React.FC = () => {
     setTargetMinutes(Math.round(activeRoutine.manifest.total_duration_s / 60));
     setSelectedKey(activeRoutine.manifest.key);
     setSelectedTuning(activeRoutine.manifest.instrument.tuning_name);
+    setAddKey(activeRoutine.manifest.key);
   }, [activeRoutine]);
 
   useEffect(() => {
     if (!backendConnected) return;
     void apiClient
       .listExercises({ instrument: activeRoutine.manifest.instrument.type })
-      .then((res) => setCatalog(res.items))
+      .then((res) => {
+        setCatalog(res.items);
+        if (res.items.length > 0 && !addExerciseId) {
+          setAddExerciseId(res.items[0].id);
+        }
+      })
       .catch(() => undefined);
-  }, [backendConnected, activeRoutine.manifest.instrument.type]);
+  }, [backendConnected, activeRoutine.manifest.instrument.type, addExerciseId]);
 
   useEffect(() => {
     return () => {
       sseAbortRef.current?.abort();
     };
   }, []);
+
+  const filteredAddCatalog = useMemo(() => {
+    const q = addSearch.trim().toLowerCase();
+    return catalog.filter((ex) => {
+      if (!q) return true;
+      return (
+        ex.label.toLowerCase().includes(q) ||
+        TECHNIQUE_LABELS[ex.technique].toLowerCase().includes(q)
+      );
+    });
+  }, [catalog, addSearch]);
 
   const liveViolations = useMemo(() => {
     if (serverViolations.length > 0) return serverViolations;
@@ -218,6 +252,14 @@ export const EditorRemixView: React.FC = () => {
       profile.pain_restricted
     );
   }, [activeRoutine.manifest, profile.pain_restricted, serverViolations]);
+
+  const phaseCounts = useMemo(() => {
+    const counts: Record<PhaseType, number> = { warmup: 0, core: 0, cooldown: 0 };
+    for (const r of activeRoutine.manifest.rounds) {
+      counts[r.phase] += 1;
+    }
+    return counts;
+  }, [activeRoutine.manifest.rounds]);
 
   const runManualRemix = async (
     payload: Parameters<typeof apiClient.remixRoutine>[1],
@@ -230,7 +272,6 @@ export const EditorRemixView: React.FC = () => {
     const snapshot = activeRoutine;
 
     if (!backendConnected) {
-      // Offline optimistic preview for reorder / lock
       if (payload.operation === 'toggle_lock' && payload.slot) {
         const nextRounds = activeRoutine.manifest.rounds.map((r) =>
           r.slot === payload.slot ? { ...r, locked: !r.locked } : r
@@ -257,29 +298,87 @@ export const EditorRemixView: React.FC = () => {
           setRemixFeedback('Orden actualizado localmente.');
         }
       } else {
-        setRemixFeedback('Conectate para regenerar partitura MEI con este remix.');
+        setRemixFeedback('Conectate para regenerar la partitura con este cambio.');
       }
       setRemixBusy(false);
       return;
     }
 
     try {
-      const res = await apiClient.remixRoutine(activeRoutine.id, { ...payload, commit: true }, activeRoutine.etag);
+      const res = await apiClient.remixRoutine(
+        activeRoutine.id,
+        { ...payload, commit: true },
+        activeRoutine.etag
+      );
       setServerViolations(res.violations ?? []);
       setCoverageDebt(res.coverage_debt ?? []);
       if (res.routine) {
         setPreviousSnapshot(snapshot);
         setActiveRoutineDirect(res.routine);
-        setRemixFeedback(`${label} aplicado · v${res.routine.version} validada.`);
+        setRemixFeedback(`${label} aplicado · versión ${res.routine.version} lista.`);
       }
     } catch (err) {
       if (err instanceof ApiError && err.problem?.violations?.length) {
         setServerViolations(err.problem.violations);
       }
-      setRemixFeedback(err instanceof Error ? err.message : 'No se pudo aplicar el remix.');
+      setRemixFeedback(err instanceof Error ? err.message : 'No se pudo aplicar el cambio.');
     } finally {
       setRemixBusy(false);
     }
+  };
+
+  const openEditDrawer = (round: ManifestRound) => {
+    setEditingSlot(round.slot);
+    setEditLabel(round.label);
+    setEditPhase(round.phase);
+    setEditDurationMin(Math.max(1, Math.min(15, Math.round(round.duration_s / 60))));
+    setEditKey(activeRoutine.manifest.key);
+    setEditTempoProfile(round.phase === 'cooldown' ? 'steady' : 'standard');
+    const matchingEx = catalog.find(
+      (ex) => `${ex.template_id}@${ex.version}` === round.template_ref || ex.technique === round.technique
+    );
+    setEditExerciseId(matchingEx?.id ?? '');
+  };
+
+  const handleSaveAddRound = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const chosenId = addExerciseId || filteredAddCatalog[0]?.id;
+    if (!chosenId) {
+      setRemixFeedback('Elegí un ejercicio del catálogo para agregar.');
+      return;
+    }
+    await runManualRemix(
+      {
+        operation: 'add_round',
+        phase: addPhase,
+        exercise_id: chosenId,
+        duration_s: addDurationMin * 60,
+        key: addKey,
+        tempo_profile: addTempoProfile,
+        label: addLabel.trim() || null,
+      },
+      'Nuevo round agregado'
+    );
+    setShowAddForm(false);
+    setAddLabel('');
+  };
+
+  const handleSaveEditRound = async (e: React.FormEvent, slot: number) => {
+    e.preventDefault();
+    await runManualRemix(
+      {
+        operation: 'edit_round',
+        slot,
+        label: editLabel.trim() || null,
+        exercise_id: editExerciseId || null,
+        phase: editPhase,
+        duration_s: editDurationMin * 60,
+        key: editKey,
+        tempo_profile: editTempoProfile,
+      },
+      `Round R${slot} actualizado`
+    );
+    setEditingSlot(null);
   };
 
   const trackJobViaSse = async (accepted: JobAccepted) => {
@@ -303,14 +402,9 @@ export const EditorRemixView: React.FC = () => {
       setCompletedJob(status);
 
       if (status.status === 'succeeded' || status.status === 'degraded') {
-        const proposedRoutine = status.result?.routine as RoutineDetail | undefined;
-        if (aiMode === 'generate' && proposedRoutine?.manifest) {
-          setDiffRows(buildDiffRowsFromJob(status, activeRoutine));
-        } else {
-          setDiffRows(buildDiffRowsFromJob(status, activeRoutine));
-        }
+        setDiffRows(buildDiffRowsFromJob(status, activeRoutine));
       } else if (status.status === 'failed') {
-        setAiError('No logramos una propuesta válida; podés usar una plantilla determinística.');
+        setAiError('No pudimos armar esa propuesta; podés usar «Restablecer rutina base» o editar los rounds a mano.');
       }
     };
 
@@ -325,7 +419,12 @@ export const EditorRemixView: React.FC = () => {
             };
             if (data.stage) setJobStage(data.stage);
             if (typeof data.progress_pct === 'number') setJobProgress(data.progress_pct);
-            if (ev.event === 'completed' || ev.event === 'degraded' || data.status === 'succeeded' || data.status === 'degraded') {
+            if (
+              ev.event === 'completed' ||
+              ev.event === 'degraded' ||
+              data.status === 'succeeded' ||
+              data.status === 'degraded'
+            ) {
               void apiClient.getJob(accepted.job_id).then(finalizeFromStatus);
               controller.abort();
             } else if (ev.event === 'error' || data.status === 'failed' || data.status === 'cancelled') {
@@ -333,18 +432,16 @@ export const EditorRemixView: React.FC = () => {
               controller.abort();
             }
           } catch {
-            // ignore non-JSON heartbeat frame
+            // ignore keepalive frame
           }
         },
         controller.signal
       );
 
-      // If SSE closed cleanly without final frame, fetch authoritative job status once
       const latest = await apiClient.getJob(accepted.job_id);
       if (latest.status !== 'queued' && latest.status !== 'running') {
         finalizeFromStatus(latest);
       } else {
-        // Light poll fallback until terminal state
         for (let attempt = 0; attempt < 25; attempt++) {
           if (controller.signal.aborted) break;
           await new Promise((r) => window.setTimeout(r, Math.max(400, accepted.poll_after_ms || 700)));
@@ -365,15 +462,15 @@ export const EditorRemixView: React.FC = () => {
         } catch {
           window.clearTimeout(slowTimer);
           setActiveJobId(null);
-          setAiError('Se interrumpió el stream de progreso. Podés reintentar o usar plantilla L2.');
+          setAiError('Se interrumpió la conexión de progreso. Podés reintentar o editar manualmente.');
         }
       }
     }
   };
 
-  const handleSubmitAiPrompt = async (strategy: 'auto' | 'template' = 'auto') => {
+  const handleSubmitPrompt = async (strategy: 'auto' | 'template' = 'auto') => {
     const cleanPrompt = prompt.trim();
-    if (cleanPrompt.length < 3) {
+    if (cleanPrompt.length < 3 && strategy === 'auto') {
       setAiError('Escribí un pedido de al menos 3 caracteres.');
       return;
     }
@@ -387,12 +484,12 @@ export const EditorRemixView: React.FC = () => {
     setDiffRows([]);
 
     try {
-      if (aiMode === 'edit' && strategy === 'auto') {
+      if (assistantMode === 'edit' && strategy === 'auto') {
         const accepted = await apiClient.proposeEdit(activeRoutine.id, cleanPrompt);
         await trackJobViaSse(accepted);
       } else {
         const resp = await apiClient.generateRoutine({
-          prompt: cleanPrompt,
+          prompt: cleanPrompt || 'Rutina equilibrada según mi perfil',
           instrument: activeRoutine.manifest.instrument.type,
           tuning: activeRoutine.manifest.instrument.tuning_name,
           strategy,
@@ -401,13 +498,12 @@ export const EditorRemixView: React.FC = () => {
         if ('job_id' in resp) {
           await trackJobViaSse(resp);
         } else {
-          // Immediate 201 cache hit or L2 template
           setPreviousSnapshot(activeRoutine);
           setActiveRoutineDirect(resp);
           setRemixFeedback(
             strategy === 'template'
-              ? 'Rutina armada con plantilla determinística L2 (sin usar cuota de IA).'
-              : 'Propuesta resuelta desde caché determinística de tu espacio.'
+              ? 'Rutina base restablecida según tu perfil (sin descontar cuota).'
+              : 'Nueva rutina preparada según tu perfil.'
           );
           void refreshRoutines();
         }
@@ -437,9 +533,8 @@ export const EditorRemixView: React.FC = () => {
     setAiError(null);
 
     try {
-      // If this was a full routine generation, switch directly to the generated routine
       const generatedRoutine = completedJob.result?.routine as RoutineDetail | undefined;
-      if (aiMode === 'generate' && generatedRoutine?.id) {
+      if (assistantMode === 'generate' && generatedRoutine?.id) {
         setPreviousSnapshot(activeRoutine);
         setActiveRoutineDirect(generatedRoutine);
         setCompletedJob(null);
@@ -455,7 +550,7 @@ export const EditorRemixView: React.FC = () => {
         {
           job_id: completedJob.job_id,
           source: completedJob.source === 'template' ? 'template' : 'ai',
-          rationale: String(completedJob.result?.rationale ?? 'Propuesta aceptada por el músico'),
+          rationale: String(completedJob.result?.rationale ?? 'Cambios aceptados'),
           accepted_ops: acceptedOps,
         },
         activeRoutine.etag
@@ -464,10 +559,10 @@ export const EditorRemixView: React.FC = () => {
       setActiveRoutineDirect(updated);
       setCompletedJob(null);
       setDiffRows([]);
-      setRemixFeedback(`Listo. Guardamos v${updated.version} (y conservamos la anterior para Deshacer).`);
+      setRemixFeedback(`Listo. Guardamos v${updated.version} y conservamos la anterior para Deshacer.`);
       void refreshRoutines();
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'No se pudo aplicar los cambios.');
+      setAiError(err instanceof Error ? err.message : 'No se pudieron aplicar los cambios.');
     } finally {
       setApplyingDiff(false);
     }
@@ -481,7 +576,7 @@ export const EditorRemixView: React.FC = () => {
   };
 
   const rounds = activeRoutine.manifest.rounds;
-  const remainingQuota = Math.max(0, user.ai_quota_limit - user.ai_quota_used);
+  const remainingQuota = user ? Math.max(0, user.ai_quota_limit - user.ai_quota_used) : 0;
 
   return (
     <div className="stack">
@@ -511,7 +606,7 @@ export const EditorRemixView: React.FC = () => {
               onClick={() =>
                 void runManualRemix(
                   { operation: 'fork', title: `${activeRoutine.title} (Mi copia)` },
-                  'Fork (Guardar como mía)'
+                  'Copia guardada'
                 )
               }
             >
@@ -526,7 +621,7 @@ export const EditorRemixView: React.FC = () => {
         </div>
       </div>
 
-      {/* Live I1–I15 Deterministic Rules Seal */}
+      {/* Routine Balance Status */}
       <RulesSeal
         violations={liveViolations}
         totalSeconds={activeRoutine.manifest.total_duration_s}
@@ -542,152 +637,423 @@ export const EditorRemixView: React.FC = () => {
       )}
       {coverageDebt.length > 0 && (
         <div className="callout warn" role="status">
-          Deuda de cobertura registrada al acortar: <strong>{coverageDebt.join(', ')}</strong> (se prioriza en tu próxima sesión).
+          Técnicas pausadas al acortar la sesión: <strong>{coverageDebt.join(', ')}</strong> (las priorizamos en tu próxima sesión).
         </div>
       )}
 
-      {/* Split Workspace: Left = Current Routine & Manual Remix; Right = AI Diff Panel */}
+      {/* Split Workspace */}
       <div className="grid-split">
-        {/* LEFT: Current Routine Timeline + Accessible Reorder + Manual Remix */}
-        <section className="card stack" aria-label="Rutina actual y remix manual">
+        {/* LEFT: Current Routine Timeline + H10 Full Round CRUD + Manual Adjustments */}
+        <section className="card stack" aria-label="Rutina actual y ajustes manuales">
           <div className="card-header">
-            <h2 className="card-title">RUTINA ACTUAL (fuente de verdad)</h2>
-            <span className="badge badge-petrol mono">
-              {formatMinutes(activeRoutine.manifest.total_duration_s)} · Tono{' '}
-              {formatKeyName(activeRoutine.manifest.key, noteNaming)}
-            </span>
+            <h2 className="card-title">RUTINA ACTUAL</h2>
+            <div className="row">
+              <span className="badge badge-petrol mono">
+                {formatMinutes(activeRoutine.manifest.total_duration_s)} · Tono{' '}
+                {formatKeyName(activeRoutine.manifest.key, noteNaming)}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                data-testid="add-round-toggle-btn"
+                onClick={() => {
+                  setShowAddForm((v) => !v);
+                  setEditingSlot(null);
+                }}
+              >
+                <Plus size={15} aria-hidden="true" />
+                Agregar round
+              </button>
+            </div>
           </div>
 
-          {/* Rounds List with WCAG 2.5.7 Drag-Free Reorder Buttons */}
-          <div className="stack" style={{ gap: '0.5rem' }}>
+          {/* H10 Inline Add Round Form */}
+          {showAddForm && (
+            <form
+              onSubmit={(e) => void handleSaveAddRound(e)}
+              className="callout stack"
+              data-testid="add-round-form"
+            >
+              <div className="row-between">
+                <strong>Nuevo round en tu rutina</strong>
+                <button type="button" className="btn btn-sm" onClick={() => setShowAddForm(false)}>
+                  Cancelar
+                </button>
+              </div>
+
+              <div className="grid-2">
+                <div className="field">
+                  <label htmlFor="add-phase">Fase</label>
+                  <select
+                    id="add-phase"
+                    className="select"
+                    value={addPhase}
+                    onChange={(e) => setAddPhase(e.target.value as PhaseType)}
+                  >
+                    <option value="warmup">{PHASE_LABELS.warmup}</option>
+                    <option value="core">{PHASE_LABELS.core}</option>
+                    <option value="cooldown">{PHASE_LABELS.cooldown}</option>
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="add-dur">Duración ({addDurationMin} min)</label>
+                  <input
+                    id="add-dur"
+                    type="number"
+                    className="input mono"
+                    min={1}
+                    max={15}
+                    value={addDurationMin}
+                    onChange={(e) => setAddDurationMin(Math.max(1, Math.min(15, Number(e.target.value) || 1)))}
+                  />
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="add-search">Buscar ejercicio del catálogo</label>
+                <input
+                  id="add-search"
+                  type="text"
+                  className="input"
+                  placeholder="Filtrar por nombre o técnica (ej. legato, sweep, cromático)…"
+                  value={addSearch}
+                  onChange={(e) => setAddSearch(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="add-exercise">Ejercicio</label>
+                <select
+                  id="add-exercise"
+                  className="select"
+                  value={addExerciseId}
+                  onChange={(e) => setAddExerciseId(e.target.value)}
+                >
+                  {filteredAddCatalog.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.label} ({TECHNIQUE_LABELS[ex.technique]})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid-2">
+                <div className="field">
+                  <label htmlFor="add-key">Tonalidad</label>
+                  <select
+                    id="add-key"
+                    className="select"
+                    value={addKey}
+                    onChange={(e) => setAddKey(e.target.value)}
+                  >
+                    {KEYS.map((k) => (
+                      <option key={k} value={k}>
+                        {formatKeyName(k, noteNaming)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="add-profile">Perfil de intensidad</label>
+                  <select
+                    id="add-profile"
+                    className="select"
+                    value={addTempoProfile}
+                    onChange={(e) => setAddTempoProfile(e.target.value as TempoProfile)}
+                  >
+                    {Object.entries(TEMPO_PROFILE_LABELS).map(([k, lbl]) => (
+                      <option key={k} value={k}>
+                        {lbl}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="add-label">Nombre personalizado (opcional)</label>
+                <input
+                  id="add-label"
+                  type="text"
+                  className="input"
+                  maxLength={60}
+                  placeholder="Dejalo vacío para usar el nombre del ejercicio"
+                  value={addLabel}
+                  onChange={(e) => setAddLabel(e.target.value)}
+                />
+              </div>
+
+              <div className="row" style={{ justifyContent: 'flex-end' }}>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={remixBusy || filteredAddCatalog.length === 0}
+                  data-testid="add-round-submit-btn"
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  Sumar a la rutina
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Rounds List with Accessible Reorder + Edit + Delete */}
+          <div className="stack" style={{ gap: '0.55rem' }}>
             {rounds.map((r, idx) => {
               const samePhaseUp = idx > 0 && rounds[idx - 1].phase === r.phase;
               const samePhaseDown = idx < rounds.length - 1 && rounds[idx + 1].phase === r.phase;
               const topBpm = Math.max(...r.passes.map((p) => p.bpm));
+              const isOnlyInPhase = phaseCounts[r.phase] <= 1;
+              const cannotRemove = r.locked || isOnlyInPhase;
+              const removeTitle = r.locked
+                ? 'Desbloqueá este round antes de eliminarlo'
+                : isOnlyInPhase
+                  ? `Cada rutina necesita al menos un round de ${PHASE_LABELS[r.phase].toLowerCase()}`
+                  : `Eliminar round ${r.slot}`;
 
               return (
                 <div
                   key={r.round_id}
-                  className="row-between"
                   style={{
-                    padding: '0.6rem 0.75rem',
+                    padding: '0.65rem 0.75rem',
                     borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--line)',
+                    border: editingSlot === r.slot ? '2px solid var(--petrol)' : '1px solid var(--line)',
                     background: 'var(--surface-elevated)',
                   }}
                 >
-                  <div>
-                    <div className="row" style={{ gap: '0.4rem' }}>
-                      <span className="badge badge-petrol">{PHASE_SHORT_LABELS[r.phase]}</span>
-                      <strong>
-                        R{r.slot} · {r.label}
-                      </strong>
-                      {r.locked && <span className="badge badge-human">Bloqueado</span>}
-                      {r.high_intensity && <span className="badge badge-ai">Alta int.</span>}
+                  <div className="row-between">
+                    <div>
+                      <div className="row" style={{ gap: '0.4rem' }}>
+                        <span className="badge badge-petrol">{PHASE_SHORT_LABELS[r.phase]}</span>
+                        <strong>
+                          R{r.slot} · {r.label}
+                        </strong>
+                        {r.locked && <span className="badge badge-human">Bloqueado</span>}
+                        {r.high_intensity && <span className="badge badge-ai">Alta int.</span>}
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
+                        {TECHNIQUE_LABELS[r.technique]} ·{' '}
+                        <span className="mono">{Math.round(r.duration_s / 60)} min</span> · pico{' '}
+                        <span className="mono">{topBpm} BPM</span>
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
-                      {TECHNIQUE_LABELS[r.technique]} ·{' '}
-                      <span className="mono">{Math.round(r.duration_s / 60)} min</span> · pico{' '}
-                      <span className="mono">{topBpm} BPM</span>
-                    </div>
-                  </div>
 
-                  {/* Accessible drag-free controls (WCAG 2.5.7) */}
-                  <div className="row" style={{ gap: '0.25rem' }}>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={!samePhaseUp || remixBusy}
-                      aria-label={`Subir round ${r.slot} ${r.label}`}
-                      onClick={() =>
-                        void runManualRemix(
-                          { operation: 'reorder', slot: r.slot, target_slot: rounds[idx - 1].slot },
-                          `Reordenar R${r.slot}`
-                        )
-                      }
-                    >
-                      <ArrowUp size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={!samePhaseDown || remixBusy}
-                      aria-label={`Bajar round ${r.slot} ${r.label}`}
-                      onClick={() =>
-                        void runManualRemix(
-                          { operation: 'reorder', slot: r.slot, target_slot: rounds[idx + 1].slot },
-                          `Reordenar R${r.slot}`
-                        )
-                      }
-                    >
-                      <ArrowDown size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={remixBusy}
-                      aria-label={r.locked ? `Desbloquear round ${r.slot}` : `Bloquear round ${r.slot}`}
-                      onClick={() =>
-                        void runManualRemix(
-                          { operation: 'toggle_lock', slot: r.slot },
-                          r.locked ? `Desbloquear R${r.slot}` : `Bloquear R${r.slot}`
-                        )
-                      }
-                    >
-                      {r.locked ? <Lock size={14} aria-hidden="true" /> : <Unlock size={14} aria-hidden="true" />}
-                    </button>
-                    {catalog.length > 0 && (
+                    <div className="row" style={{ gap: '0.25rem' }}>
                       <button
                         type="button"
                         className="btn btn-sm"
-                        onClick={() => setSwapSlot(swapSlot === r.slot ? null : r.slot)}
+                        disabled={!samePhaseUp || remixBusy}
+                        aria-label={`Subir round ${r.slot} ${r.label}`}
+                        onClick={() =>
+                          void runManualRemix(
+                            { operation: 'reorder', slot: r.slot, target_slot: rounds[idx - 1].slot },
+                            `Reordenar R${r.slot}`
+                          )
+                        }
                       >
-                        Cambiar
+                        <ArrowUp size={14} aria-hidden="true" />
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={!samePhaseDown || remixBusy}
+                        aria-label={`Bajar round ${r.slot} ${r.label}`}
+                        onClick={() =>
+                          void runManualRemix(
+                            { operation: 'reorder', slot: r.slot, target_slot: rounds[idx + 1].slot },
+                            `Reordenar R${r.slot}`
+                          )
+                        }
+                      >
+                        <ArrowDown size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={remixBusy}
+                        aria-label={r.locked ? `Desbloquear round ${r.slot}` : `Bloquear round ${r.slot}`}
+                        onClick={() =>
+                          void runManualRemix(
+                            { operation: 'toggle_lock', slot: r.slot },
+                            r.locked ? `Desbloquear R${r.slot}` : `Bloquear R${r.slot}`
+                          )
+                        }
+                      >
+                        {r.locked ? <Lock size={14} aria-hidden="true" /> : <Unlock size={14} aria-hidden="true" />}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={r.locked || remixBusy}
+                        title={r.locked ? 'Desbloqueá este round para editarlo' : `Editar round ${r.slot}`}
+                        data-testid={`edit-round-${r.slot}`}
+                        onClick={() =>
+                          editingSlot === r.slot ? setEditingSlot(null) : openEditDrawer(r)
+                        }
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={cannotRemove || remixBusy}
+                        title={removeTitle}
+                        aria-label={removeTitle}
+                        data-testid={`remove-round-${r.slot}`}
+                        onClick={() =>
+                          void runManualRemix(
+                            { operation: 'remove_round', slot: r.slot },
+                            `Round R${r.slot} eliminado`
+                          )
+                        }
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
+
+                  {/* H10 Inline Edit Drawer */}
+                  {editingSlot === r.slot && (
+                    <form
+                      onSubmit={(e) => void handleSaveEditRound(e, r.slot)}
+                      className="stack"
+                      style={{
+                        marginTop: '0.75rem',
+                        paddingTop: '0.75rem',
+                        borderTop: '1px solid var(--line)',
+                      }}
+                      data-testid={`edit-round-form-${r.slot}`}
+                    >
+                      <div className="grid-2">
+                        <div className="field">
+                          <label htmlFor={`edit-label-${r.slot}`}>Nombre del round</label>
+                          <input
+                            id={`edit-label-${r.slot}`}
+                            type="text"
+                            className="input"
+                            maxLength={60}
+                            value={editLabel}
+                            onChange={(e) => setEditLabel(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="field">
+                          <label htmlFor={`edit-dur-${r.slot}`}>Duración ({editDurationMin} min)</label>
+                          <input
+                            id={`edit-dur-${r.slot}`}
+                            type="number"
+                            className="input mono"
+                            min={1}
+                            max={15}
+                            value={editDurationMin}
+                            onChange={(e) =>
+                              setEditDurationMin(Math.max(1, Math.min(15, Number(e.target.value) || 1)))
+                            }
+                          />
+                        </div>
+
+                        <div className="field">
+                          <label htmlFor={`edit-phase-${r.slot}`}>Fase</label>
+                          <select
+                            id={`edit-phase-${r.slot}`}
+                            className="select"
+                            value={editPhase}
+                            onChange={(e) => setEditPhase(e.target.value as PhaseType)}
+                          >
+                            <option value="warmup">{PHASE_LABELS.warmup}</option>
+                            <option value="core">{PHASE_LABELS.core}</option>
+                            <option value="cooldown">{PHASE_LABELS.cooldown}</option>
+                          </select>
+                        </div>
+
+                        <div className="field">
+                          <label htmlFor={`edit-key-${r.slot}`}>Tonalidad</label>
+                          <select
+                            id={`edit-key-${r.slot}`}
+                            className="select"
+                            value={editKey}
+                            onChange={(e) => setEditKey(e.target.value)}
+                          >
+                            {KEYS.map((k) => (
+                              <option key={k} value={k}>
+                                {formatKeyName(k, noteNaming)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid-2">
+                        {catalog.length > 0 && (
+                          <div className="field">
+                            <label htmlFor={`edit-ex-${r.slot}`}>Cambiar ejercicio</label>
+                            <select
+                              id={`edit-ex-${r.slot}`}
+                              className="select"
+                              value={editExerciseId}
+                              onChange={(e) => setEditExerciseId(e.target.value)}
+                            >
+                              <option value="">Mantener ejercicio actual</option>
+                              {catalog.map((ex) => (
+                                <option key={ex.id} value={ex.id}>
+                                  {ex.label} ({TECHNIQUE_LABELS[ex.technique]})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
+                        <div className="field">
+                          <label htmlFor={`edit-prof-${r.slot}`}>Perfil de intensidad</label>
+                          <select
+                            id={`edit-prof-${r.slot}`}
+                            className="select"
+                            value={editTempoProfile}
+                            onChange={(e) => setEditTempoProfile(e.target.value as TempoProfile)}
+                          >
+                            {Object.entries(TEMPO_PROFILE_LABELS).map(([k, lbl]) => (
+                              <option key={k} value={k}>
+                                {lbl}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="row" style={{ justifyContent: 'flex-end' }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setEditingSlot(null)}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn btn-sm btn-primary"
+                          disabled={remixBusy}
+                          data-testid={`save-round-${r.slot}`}
+                        >
+                          Guardar cambios
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               );
             })}
           </div>
 
-          {swapSlot !== null && catalog.length > 0 && (
-            <div className="callout">
-              <div className="row-between" style={{ marginBottom: '0.45rem' }}>
-                <strong>Elegí un ejercicio del catálogo para R{swapSlot}:</strong>
-                <button type="button" className="btn btn-sm" onClick={() => setSwapSlot(null)}>
-                  Cerrar
-                </button>
-              </div>
-              <div className="row">
-                {catalog.slice(0, 8).map((ex) => (
-                  <button
-                    key={ex.id}
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => {
-                      const s = swapSlot;
-                      setSwapSlot(null);
-                      void runManualRemix(
-                        { operation: 'swap_round', slot: s, exercise_id: ex.id },
-                        `Cambiar R${s} a ${ex.label}`
-                      );
-                    }}
-                  >
-                    {ex.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Deterministic Manual Remix Controls (work without AI!) */}
+          {/* Global Manual Adjustments */}
           <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--line)' }} className="stack">
-            <div className="section-label">REMIX DETERMINÍSTICO MANUAL (SIN IA · SIN CUOTA)</div>
+            <div className="section-label">AJUSTES MANUALES</div>
 
             <div className="grid-2">
               <div className="field">
-                <label htmlFor="remix-mins">Escalar duración ({targetMinutes} min)</label>
+                <label htmlFor="remix-mins">Duración total ({targetMinutes} min)</label>
                 <div className="row">
                   <input
                     id="remix-mins"
@@ -706,7 +1072,7 @@ export const EditorRemixView: React.FC = () => {
                     onClick={() =>
                       void runManualRemix(
                         { operation: 'rescale', target_minutes: targetMinutes },
-                        `Escalar a ${targetMinutes} min`
+                        `Duración ajustada a ${targetMinutes} min`
                       )
                     }
                   >
@@ -738,7 +1104,7 @@ export const EditorRemixView: React.FC = () => {
                     onClick={() =>
                       void runManualRemix(
                         { operation: 'transpose', key: selectedKey },
-                        `Transponer a ${formatKeyName(selectedKey, noteNaming)}`
+                        `Transpuesta a ${formatKeyName(selectedKey, noteNaming)}`
                       )
                     }
                   >
@@ -748,7 +1114,7 @@ export const EditorRemixView: React.FC = () => {
               </div>
 
               <div className="field">
-                <label htmlFor="remix-profile">Perfil de tempo</label>
+                <label htmlFor="remix-profile">Perfil de intensidad</label>
                 <div className="row">
                   <select
                     id="remix-profile"
@@ -770,7 +1136,7 @@ export const EditorRemixView: React.FC = () => {
                     onClick={() =>
                       void runManualRemix(
                         { operation: 'tempo_profile', tempo_profile: selectedProfile },
-                        `Perfil ${selectedProfile}`
+                        `Perfil ${TEMPO_PROFILE_LABELS[selectedProfile]}`
                       )
                     }
                   >
@@ -802,7 +1168,7 @@ export const EditorRemixView: React.FC = () => {
                     onClick={() =>
                       void runManualRemix(
                         { operation: 'tuning', tuning: selectedTuning },
-                        `Afinación ${selectedTuning}`
+                        `Afinación actualizada`
                       )
                     }
                   >
@@ -814,44 +1180,43 @@ export const EditorRemixView: React.FC = () => {
           </div>
         </section>
 
-        {/* RIGHT: AI Proposal & Human-in-the-Loop Diff Panel */}
-        <section className="card stack" aria-label="Panel Propuesta de IA con Diff">
+        {/* RIGHT: Routine Assistant (clean commercial copy, zero meta-jargon) */}
+        <section className="card stack" aria-label="Asistente de rutinas">
           <div className="card-header">
             <h2 className="card-title" style={{ color: 'var(--ai-orange-ink)' }}>
               <Sparkles size={18} aria-hidden="true" />
-              PROPUESTO POR IA (Human-in-the-Loop)
+              Asistente de rutinas
             </h2>
             <div className="row">
               <button
                 type="button"
-                className={`btn btn-sm ${aiMode === 'edit' ? 'btn-ai' : ''}`}
-                onClick={() => setAiMode('edit')}
+                className={`btn btn-sm ${assistantMode === 'edit' ? 'btn-ai' : ''}`}
+                onClick={() => setAssistantMode('edit')}
               >
-                Editar actual (Diff)
+                Ajustar actual
               </button>
               <button
                 type="button"
-                className={`btn btn-sm ${aiMode === 'generate' ? 'btn-ai' : ''}`}
-                onClick={() => setAiMode('generate')}
+                className={`btn btn-sm ${assistantMode === 'generate' ? 'btn-ai' : ''}`}
+                onClick={() => setAssistantMode('generate')}
               >
-                Generar nueva
+                Crear nueva
               </button>
             </div>
           </div>
 
           <div className="callout ai">
-            <strong>{UX_COPY.humanInTheLoop}</strong>
+            <strong>Describí qué querés cambiar y revisá la propuesta antes de aplicarla</strong>
             <div style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
-              La IA nunca guarda cambios sola ni inventa BPM/trastes: cada propuesta pasa por el motor determinístico I1–I15.
+              Podés aceptar todo, elegir solo algunos cambios o deshacer en cualquier momento.
             </div>
           </div>
 
-          {/* Prompt Input */}
           <div className="field">
             <label htmlFor="ai-prompt-input">
-              {aiMode === 'edit'
-                ? 'Pedile un cambio en lenguaje natural sobre esta rutina'
-                : 'Describí qué rutina nueva querés generar'}
+              {assistantMode === 'edit'
+                ? 'Pedile un cambio sobre esta rutina'
+                : 'Describí qué rutina nueva querés armar'}
             </label>
             <div className="row" style={{ marginBottom: '0.25rem' }}>
               {QUICK_PROMPTS.map((qp) => (
@@ -877,35 +1242,35 @@ export const EditorRemixView: React.FC = () => {
 
           <div className="row-between">
             <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
-              Cuota IA: <strong className="mono">{remainingQuota} de {user.ai_quota_limit}</strong> pedidos este mes · los fallidos o cancelados no cuentan
+              Consultas disponibles este mes: <strong className="mono">{remainingQuota} de {user?.ai_quota_limit ?? 0}</strong> · las canceladas no se descuentan
             </span>
             <div className="row">
               <button
                 type="button"
                 className="btn btn-sm"
                 disabled={Boolean(activeJobId)}
-                onClick={() => void handleSubmitAiPrompt('template')}
+                onClick={() => void handleSubmitPrompt('template')}
               >
-                Usar plantilla L2
+                Restablecer rutina base
               </button>
               <button
                 type="button"
                 className="btn btn-ai"
                 disabled={Boolean(activeJobId)}
                 data-testid="ai-submit-btn"
-                onClick={() => void handleSubmitAiPrompt('auto')}
+                onClick={() => void handleSubmitPrompt('auto')}
               >
                 <Send size={16} aria-hidden="true" />
-                {aiMode === 'edit' ? 'Proponer cambios' : 'Generar propuesta'}
+                {assistantMode === 'edit' ? 'Proponer cambios' : 'Armar propuesta'}
               </button>
             </div>
           </div>
 
-          {/* Live Fetch-SSE Stage Progress */}
+          {/* Live Stage Progress */}
           {activeJobId && (
             <div className="callout" role="status" aria-live="polite" data-testid="ai-sse-progress">
               <div className="row-between" style={{ marginBottom: '0.45rem' }}>
-                <strong>{AI_STAGE_COPY[jobStage ?? 'queued'] ?? `Procesando (${jobStage})…`}</strong>
+                <strong>{AI_STAGE_COPY[jobStage ?? 'queued'] ?? 'Preparando propuesta…'}</strong>
                 <span className="mono">{jobProgress}%</span>
               </div>
               <div className="progress-track" style={{ marginBottom: '0.6rem' }}>
@@ -914,12 +1279,12 @@ export const EditorRemixView: React.FC = () => {
               <div className="row-between">
                 <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
                   {slowWaitHint
-                    ? 'Está tardando más de lo normal. Podés esperar o arrancar con una plantilla L2.'
-                    : 'Stream SSE seguro (token en header Authorization, nunca en URL).'}
+                    ? 'Está tardando un poco más de lo normal. Podés esperar o restablecer una rutina base.'
+                    : 'Calculando tempos y digitaciones sobre tu perfil…'}
                 </span>
                 <button type="button" className="btn btn-sm" onClick={() => void handleCancelJob()}>
                   <XCircle size={14} aria-hidden="true" />
-                  Cancelar (sin cargo)
+                  Cancelar
                 </button>
               </div>
             </div>
@@ -934,15 +1299,6 @@ export const EditorRemixView: React.FC = () => {
           {/* Colorblind-Safe Diff Review Panel (+ - ~ =) */}
           {completedJob && diffRows.length > 0 && (
             <div className="stack" data-testid="ai-diff-panel">
-              <ProviderSourceBadge
-                source={completedJob.source}
-                modelKey={completedJob.model_key}
-                degraded={completedJob.degraded}
-                latencyMs={completedJob.latency_ms}
-                tokensIn={completedJob.tokens_in}
-                tokensOut={completedJob.tokens_out}
-              />
-
               {typeof completedJob.result?.rationale === 'string' && (
                 <div className="callout ai">
                   <strong>Por qué:</strong> {completedJob.result.rationale}
@@ -960,7 +1316,11 @@ export const EditorRemixView: React.FC = () => {
                           ? 'modify'
                           : 'same';
                   return (
-                    <label key={row.id} className="diff-row" style={{ cursor: row.locked ? 'default' : 'pointer' }}>
+                    <label
+                      key={row.id}
+                      className="diff-row"
+                      style={{ cursor: row.locked ? 'default' : 'pointer' }}
+                    >
                       <input
                         type="checkbox"
                         checked={row.checked}
@@ -996,7 +1356,7 @@ export const EditorRemixView: React.FC = () => {
                   data-testid="ai-apply-diff-btn"
                   onClick={() => void handleApplyDiff()}
                 >
-                  {applyingDiff ? 'Aplicando y generando MEI…' : 'Aplicar selección'}
+                  {applyingDiff ? 'Aplicando cambios…' : 'Aplicar selección'}
                 </button>
                 <button
                   type="button"

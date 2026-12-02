@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
+import secrets
 import uuid
 from typing import Any
 from uuid import UUID
@@ -24,20 +26,35 @@ def deterministic_uuid(key: str) -> UUID:
     return uuid.uuid5(SEED_NAMESPACE, f"music-gym:{key}")
 
 
-def hash_local_password(password: str, salt: str = "mgym-stage0-salt") -> str:
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
-    return f"pbkdf2_sha256${salt}${dk.hex()}"
+def hash_local_password(password: str, salt: str | None = None) -> str:
+    salt_val = salt if salt else secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt_val.encode("utf-8"), 100_000)
+    return f"pbkdf2_sha256${salt_val}${dk.hex()}"
 
 
-def verify_local_password(password: str, stored_hash: str | None) -> bool:
-    if not stored_hash:
-        return True
+def verify_local_password(password: str | None, stored_hash: str | None) -> bool:
+    if not password or not stored_hash:
+        return False
     parts = stored_hash.split("$")
-    if len(parts) != 3 or parts[0] != "pbkdf2_sha256":
+    if len(parts) != 3 or parts[0] != "pbkdf2_sha256" or not parts[1] or not parts[2]:
         return False
     _, salt, expected_hex = parts
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
-    return dk.hex() == expected_hex
+    return hmac.compare_digest(dk.hex(), expected_hex)
+
+
+DEMO_USER_PASSWORDS: dict[str, str] = {
+    "lucia@musicgym.demo": "Lucia2026!",
+    "laura@musicgym.demo": "Laura2026!",
+    "tomas@musicgym.demo": "Tomas2026!",
+    "admin@musicgym.demo": "Admin2026!",
+}
+
+
+def seed_password_hash_for_user(email: str) -> str:
+    raw_pw = DEMO_USER_PASSWORDS[email]
+    user_salt = hashlib.sha256(f"mgym-user-salt:{email}".encode("utf-8")).hexdigest()[:32]
+    return hash_local_password(raw_pw, salt=user_salt)
 
 
 DEMO_TENANTS: list[dict[str, Any]] = [

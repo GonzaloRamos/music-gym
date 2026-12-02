@@ -8,7 +8,6 @@
 import type {
   AiRuntimeConfig,
   AuthUser,
-  DemoPersona,
   OllamaModelInfo,
   ProgressSummary,
   RoutineDetail,
@@ -17,44 +16,19 @@ import type {
   TechnicalProfile,
 } from '../types/api';
 
-export const SEEDED_DEMO_PERSONAS: DemoPersona[] = [
-  {
-    user_id: '22222222-2222-4222-8222-222222222201',
-    tenant_id: '11111111-1111-4111-8111-111111111101',
-    tenant_name: 'Estudio Prof. Laura Méndez',
-    email: 'lucia@musicgym.demo',
-    display_name: 'Lucía Fernández',
-    role: 'student',
-    plan: 'teacher',
-  },
-  {
-    user_id: '22222222-2222-4222-8222-222222222202',
-    tenant_id: '11111111-1111-4111-8111-111111111101',
-    tenant_name: 'Estudio Prof. Laura Méndez',
-    email: 'laura@musicgym.demo',
-    display_name: 'Prof. Laura Méndez',
-    role: 'teacher',
-    plan: 'teacher',
-  },
-  {
-    user_id: '22222222-2222-4222-8222-222222222203',
-    tenant_id: '11111111-1111-4111-8111-111111111102',
-    tenant_name: 'Espacio Personal Tomás',
-    email: 'tomas@musicgym.demo',
-    display_name: 'Tomás Ríos',
-    role: 'owner',
-    plan: 'premium',
-  },
-  {
-    user_id: '22222222-2222-4222-8222-222222222204',
-    tenant_id: '11111111-1111-4111-8111-111111111100',
-    tenant_name: 'Music Gym Plataforma',
-    email: 'admin@musicgym.demo',
-    display_name: 'Admin Gonzalo',
-    role: 'platform_admin',
-    plan: 'school',
-  },
-];
+export const DEFAULT_OFFLINE_USER: AuthUser = {
+  user_id: '22222222-2222-4222-8222-222222222201',
+  tenant_id: '11111111-1111-4111-8111-111111111101',
+  tenant_name: 'Estudio Prof. Laura Méndez',
+  email: 'lucia@musicgym.demo',
+  display_name: 'Lucía Fernández',
+  role: 'student',
+  plan: 'teacher',
+  locale: 'es-AR',
+  note_naming: 'cde',
+  ai_quota_used: 3,
+  ai_quota_limit: 13,
+};
 
 export const CURATED_OLLAMA_MODELS: OllamaModelInfo[] = [
   {
@@ -67,7 +41,7 @@ export const CURATED_OLLAMA_MODELS: OllamaModelInfo[] = [
     ram_required_gb: 2.0,
     ram_badge: 'light',
     fits_host_ram: true,
-    description: 'Recomendado por defecto: excelente JSON estructurado (plan.v1 / consulta.v1) en CPU.',
+    description: 'Recomendado por defecto: rápido y preciso para armar rutinas y consultas en CPU.',
     digest: null,
     modified_at: null,
   },
@@ -123,7 +97,7 @@ export const CURATED_OLLAMA_MODELS: OllamaModelInfo[] = [
     ram_required_gb: 3.2,
     ram_badge: 'medium',
     fits_host_ram: true,
-    description: 'Alta fidelidad en esquemas estrictos y consultas teóricas F7 en modo Full Local.',
+    description: 'Alta fidelidad para pedidos complejos y consultas teóricas en modo local.',
     digest: null,
     modified_at: null,
   },
@@ -142,14 +116,6 @@ export const CURATED_OLLAMA_MODELS: OllamaModelInfo[] = [
     modified_at: null,
   },
 ];
-
-export const DEFAULT_OFFLINE_USER: AuthUser = {
-  ...SEEDED_DEMO_PERSONAS[0],
-  locale: 'es-AR',
-  note_naming: 'cde',
-  ai_quota_used: 3,
-  ai_quota_limit: 13,
-};
 
 export const DEFAULT_OFFLINE_PROFILE: TechnicalProfile = {
   instrument: 'guitar_6',
@@ -485,7 +451,7 @@ export const GOLDEN_OFFLINE_ROUTINE: RoutineDetail = {
   source: 'template',
   degraded: false,
   degraded_reason: null,
-  rationale: 'Rutina determinística precargada en el dispositivo para práctica sin conexión (L3).',
+  rationale: 'Rutina base precargada en tu dispositivo para practicar sin conexión.',
   content_hash: GOLDEN_OFFLINE_MANIFEST.content_hash,
   score_url: '/v1/routines/00000000-0000-4000-8000-000000000001/score',
   dsl: {},

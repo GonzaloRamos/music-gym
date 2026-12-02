@@ -1255,6 +1255,9 @@ def apply_remix(
             cat_specs = {cid: _to_engine_template(ex) for cid, ex in catalog_by_id.items()}
             res = _me.apply_remix(routine_spec, remix_req, prof_spec, cat_specs)
             return _wrap_real_resolved(res)
+        except ValueError:
+            # Propagate domain validation errors (e.g. locked round / last round in phase) to 422
+            raise
         except Exception:
             pass
     dsl = copy.deepcopy(base_dsl)

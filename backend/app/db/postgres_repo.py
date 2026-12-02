@@ -11,7 +11,14 @@ from uuid import UUID
 from sqlalchemy import text
 
 from app.core.db import DatabaseManager, db_manager
-from app.engine_bridge import ENGINE_VERSION, SELF_RATING_MAP, nps_from_bpm
+from app.db.seed_data import DEFAULT_CLEAN_NPS
+from app.engine_bridge import (
+    ENGINE_VERSION,
+    PRESET_ROUTINE_SPECS,
+    SELF_RATING_MAP,
+    build_template_routine,
+    nps_from_bpm,
+)
 from app.security.audit import GENESIS_PREV_HASH, compute_audit_entry_hash, verify_audit_chain
 
 
@@ -115,7 +122,10 @@ class PostgresRepository:
                 for r in res.mappings().all()
             ]
 
-    async def get_user_by_email(self, email: str) -> dict[str, Any] | None:
+    async def get_user_by_identifier(self, identifier: str) -> dict[str, Any] | None:
+        ident = identifier.strip().lower()
+        if not ident:
+            return None
         async with self._db.platform_session() as s:
             res = await s.execute(
                 text(
@@ -126,14 +136,137 @@ class PostgresRepository:
                     FROM app_user u
                     JOIN membership m ON m.user_id = u.id
                     JOIN tenant t ON t.id = m.tenant_id
-                    WHERE lower(u.email) = lower(:email)
+                    WHERE LOWER(u.email) = :ident
+                       OR SPLIT_PART(LOWER(u.email), '@', 1) = :ident
+                    ORDER BY CASE WHEN LOWER(u.email) = :ident THEN 0 ELSE 1 END
                     LIMIT 1
                     """
                 ),
-                {"email": email},
+                {"ident": ident},
             )
             row = res.mappings().first()
             return dict(row) if row else None
+
+    async def get_user_by_email(self, email: str) -> dict[str, Any] | None:
+        return await self.get_user_by_identifier(email)
+
+    async def register_personal_user(
+        self,
+        *,
+        display_name: str,
+        email: str,
+        password_hash: str,
+        instrument: str = "guitar_6",
+        level: str = "intermediate",
+    ) -> dict[str, Any] | None:
+        clean_email = email.strip().lower()
+        tid = uuid.uuid4()
+        uid = uuid.uuid4()
+        tenant_name = f"Espacio Personal {display_name}"[:120]
+        tuning = "bass_4_standard" if instrument == "bass_4" else "E_standard"
+        scale_mm = 864 if instrument == "bass_4" else 648
+        max_span = {"beginner": 100, "intermediate": 110, "advanced": 125}.get(level, 110)
+
+        async with self._db.platform_session() as s:
+            existing = (
+                await s.execute(text("SELECT 1 FROM app_user WHERE LOWER(email) = :email LIMIT 1"), {"email": clean_email})
+            ).scalar()
+            if existing:
+                return None
+
+            await s.execute(
+                text(
+                    """
+                    INSERT INTO tenant (id, kind, name, plan, ai_budget_usd_month, monthly_ai_quota)
+                    VALUES (:tid, 'personal', :tname, 'free', 0.50, 20)
+                    """
+                ),
+                {"tid": str(tid), "tname": tenant_name},
+            )
+            await s.execute(
+                text(
+                    """
+                    INSERT INTO app_user (id, oidc_subject, email, display_name, password_hash, locale, note_naming)
+                    VALUES (:uid, :sub, :email, :dname, :pwh, 'es-AR', 'cde')
+                    """
+                ),
+                {
+                    "uid": str(uid),
+                    "sub": f"local|{uid.hex}",
+                    "email": clean_email,
+                    "dname": display_name[:120],
+                    "pwh": password_hash,
+                },
+            )
+            await s.execute(
+                text("INSERT INTO membership (tenant_id, user_id, role) VALUES (:tid, :uid, 'owner')"),
+                {"tid": str(tid), "uid": str(uid)},
+            )
+
+        # Create technical profile and starter routines strictly under new tenant's RLS context
+        async with self._db.tenant_session(tid) as s:
+            await s.execute(
+                text(
+                    """
+                    INSERT INTO technical_profile
+                        (tenant_id, user_id, instrument, tuning, scale_mm, frets, level,
+                         max_span_mm, minutes_per_day, weekly_goal_sessions, clean_nps_by_technique)
+                    VALUES (:tid, :uid, :inst, :tun, :smm, 22, :lvl, :span, 30, 3, CAST(:nps AS jsonb))
+                    """
+                ),
+                {
+                    "tid": str(tid),
+                    "uid": str(uid),
+                    "inst": instrument,
+                    "tun": tuning,
+                    "smm": scale_mm,
+                    "lvl": level,
+                    "span": max_span,
+                    "nps": json.dumps(DEFAULT_CLEAN_NPS),
+                },
+            )
+
+        catalog = await self.list_exercises(tid)
+        prof = await self.get_technical_profile(tid, uid)
+        starter_slugs = ("bajo-fundamentos-30", "descarga-30") if instrument == "bass_4" else ("express-20-pua", "tecnica-total-60")
+        for slug in starter_slugs:
+            preset = next((p for p in PRESET_ROUTINE_SPECS if p["slug"] == slug), None)
+            if not preset:
+                continue
+            resolved = build_template_routine(
+                constraints={"total_minutes": preset["minutes"]},
+                profile=prof,
+                catalog_exercises=catalog,
+                slug=preset["slug"],
+            )
+            await self.create_routine_with_version(
+                tenant_id=tid,
+                owner_id=uid,
+                title=preset["title"],
+                description=preset["description"],
+                slug=preset["slug"],
+                is_catalog_preset=True,
+                dsl=resolved.dsl,
+                manifest=resolved.manifest,
+                mei_xml=resolved.mei_xml,
+                content_hash=resolved.content_hash,
+                source="template",
+                degraded=False,
+                degraded_reason=None,
+                rationale=None,
+            )
+
+        return {
+            "user_id": uid,
+            "tenant_id": tid,
+            "tenant_name": tenant_name,
+            "email": clean_email,
+            "display_name": display_name[:120],
+            "role": "owner",
+            "plan": "free",
+            "locale": "es-AR",
+            "note_naming": "cde",
+        }
 
     async def get_auth_user_details(self, tenant_id: UUID, user_id: UUID) -> dict[str, Any] | None:
         async with self._db.tenant_session(tenant_id) as s:

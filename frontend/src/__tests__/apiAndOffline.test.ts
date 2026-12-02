@@ -1,20 +1,22 @@
-import React from 'react';
+import fs from 'node:fs';
+import path from 'node:path';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient, parseSseChunkBuffer, setAccessToken } from '../api/client';
-import { DEFAULT_OFFLINE_PROFILE, DEFAULT_OFFLINE_USER, SEEDED_DEMO_PERSONAS } from '../api/demoFallback';
+import { DEFAULT_OFFLINE_PROFILE, DEFAULT_OFFLINE_USER } from '../api/demoFallback';
 import { offlineDb } from '../offline/db';
-import { AppProvider } from '../state/AppContext';
+import { App } from '../App';
 
-describe('SSE Parser, Auth Header Hygiene & Offline IndexedDB Stores', () => {
-  it('bootstraps AppProvider once without re-firing readyz/personas/login in a loop', async () => {
+describe('H8 Auth Flow, H10 Round CRUD Payloads, H9 Commercial Copy & Offline Stores', () => {
+  it('renders LoginView when unauthenticated and NEVER auto-logs in or calls /v1/auth/personas', async () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     setAccessToken(null);
-    const counts: Record<string, number> = {};
+
+    const calledUrls: string[] = [];
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
-      counts[url] = (counts[url] ?? 0) + 1;
+      calledUrls.push(url);
       if (url === '/readyz') {
         return new Response(
           JSON.stringify({
@@ -28,35 +30,6 @@ describe('SSE Parser, Auth Header Hygiene & Offline IndexedDB Stores', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
       }
-      if (url === '/v1/auth/personas') {
-        return new Response(
-          JSON.stringify({ auth_mode: 'local', personas: SEEDED_DEMO_PERSONAS }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      if (url === '/v1/auth/login') {
-        return new Response(
-          JSON.stringify({
-            access_token: 'eyJ.test.token',
-            token_type: 'Bearer',
-            expires_in: 3600,
-            user: DEFAULT_OFFLINE_USER,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      if (url === '/v1/profile/technical') {
-        return new Response(JSON.stringify(DEFAULT_OFFLINE_PROFILE), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      if (url === '/v1/routines') {
-        return new Response(JSON.stringify({ items: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
       return new Response(JSON.stringify({}), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -68,23 +41,151 @@ describe('SSE Parser, Auth Header Hygiene & Offline IndexedDB Stores', () => {
     const root = createRoot(host);
 
     await act(async () => {
-      root.render(React.createElement(AppProvider, null, React.createElement('div', null, 'ok')));
-      await new Promise((r) => setTimeout(r, 80));
+      root.render(React.createElement(App));
+      await new Promise((r) => setTimeout(r, 60));
     });
 
-    expect(counts['/readyz']).toBe(1);
-    expect(counts['/v1/auth/personas']).toBe(1);
-    expect(counts['/v1/auth/login']).toBe(1);
+    expect(calledUrls.filter((u) => u === '/readyz')).toHaveLength(1);
+    expect(calledUrls).not.toContain('/v1/auth/personas');
+    expect(calledUrls).not.toContain('/v1/auth/login');
+    expect(host.textContent).toContain('Iniciar sesión');
+    expect(host.textContent).toContain('Crear cuenta');
+    expect(host.textContent).not.toContain('Demo multi-tenant');
 
     await act(async () => {
       root.unmount();
     });
     host.remove();
     fetchSpy.mockRestore();
+  });
+
+  it('sends identifier + password on login and supports register payload', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      if (url === '/v1/auth/login') {
+        expect(body).toEqual({ identifier: 'lucia', password: 'SecretPassword1!' });
+        return new Response(
+          JSON.stringify({
+            access_token: 'eyJ.login.jwt',
+            token_type: 'Bearer',
+            expires_in: 3600,
+            user: DEFAULT_OFFLINE_USER,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/v1/auth/register') {
+        expect(body.email).toBe('nuevo@musicgym.app');
+        expect(body.password).toBe('NuevaClave2026!');
+        return new Response(
+          JSON.stringify({
+            access_token: 'eyJ.reg.jwt',
+            token_type: 'Bearer',
+            expires_in: 3600,
+            user: { ...DEFAULT_OFFLINE_USER, email: 'nuevo@musicgym.app', role: 'owner' },
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify(DEFAULT_OFFLINE_PROFILE), { status: 200 });
+    });
+
+    const loginRes = await apiClient.login('lucia', 'SecretPassword1!');
+    expect(loginRes.access_token).toBe('eyJ.login.jwt');
+
+    const regRes = await apiClient.register({
+      display_name: 'Nuevo Músico',
+      email: 'nuevo@musicgym.app',
+      password: 'NuevaClave2026!',
+      instrument: 'guitar_6',
+      level: 'intermediate',
+    });
+    expect(regRes.user.role).toBe('owner');
+
+    fetchSpy.mockRestore();
+  });
+
+  it('sends H10 add_round, edit_round, and remove_round remix operations cleanly', async () => {
+    setAccessToken('eyJ.editor.jwt');
+    const seenOps: Array<Record<string, unknown>> = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      seenOps.push(JSON.parse(String(init?.body ?? '{}')));
+      return new Response(
+        JSON.stringify({ valid: true, violations: [], coverage_debt: [], routine: {} }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+
+    await apiClient.remixRoutine(
+      'routine-1',
+      {
+        operation: 'add_round',
+        phase: 'core',
+        exercise_id: 'ex-1',
+        duration_s: 180,
+        key: 'A',
+        tempo_profile: 'standard',
+        label: 'Legato extra',
+        commit: true,
+      },
+      '"v1"'
+    );
+    await apiClient.remixRoutine(
+      'routine-1',
+      {
+        operation: 'edit_round',
+        slot: 2,
+        label: 'Legato editado',
+        duration_s: 240,
+        commit: true,
+      },
+      '"v2"'
+    );
+    await apiClient.remixRoutine(
+      'routine-1',
+      { operation: 'remove_round', slot: 2, commit: true },
+      '"v3"'
+    );
+
+    expect(seenOps.map((o) => o.operation)).toEqual(['add_round', 'edit_round', 'remove_round']);
+    expect(seenOps[0].duration_s).toBe(180);
+    expect(seenOps[1].label).toBe('Legato editado');
+    expect(seenOps[2].slot).toBe(2);
+
+    fetchSpy.mockRestore();
     setAccessToken(null);
   });
+
+  it('H9 regression: musician & teacher views contain ZERO banned internal meta-jargon', () => {
+    const bannedPattern =
+      /determin[ií]stic[oa]s?|ADR-16|I1[–-]I15|Demo multi-tenant|Plantilla L2|Human-in-the-Loop|Propuesto por IA|PostgreSQL RLS|Ley 25\.326/i;
+    const filesToCheck = [
+      '../components/NavShell.tsx',
+      '../components/StatusBadges.tsx',
+      '../i18n/esAR.ts',
+      '../features/auth/LoginView.tsx',
+      '../features/home/HomeView.tsx',
+      '../features/onboarding/OnboardingRampView.tsx',
+      '../features/player/AtrilPlayerView.tsx',
+      '../features/postsession/PostSessionView.tsx',
+      '../features/editor/EditorRemixView.tsx',
+      '../features/progress/ProgressTheoryView.tsx',
+      '../features/teacher/TeacherPanelView.tsx',
+    ];
+
+    for (const rel of filesToCheck) {
+      const fullPath = path.resolve(__dirname, rel);
+      const src = fs.readFileSync(fullPath, 'utf-8');
+      // Strip single-line and block comments so we validate user-visible code/strings
+      const noComments = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(noComments, `Banned meta-jargon found in ${rel}`).not.toMatch(bannedPattern);
+    }
+  });
+
   it('parses multi-event SSE buffers, heartbeats, and partial chunks cleanly', () => {
-    const chunk1 = ': heartbeat\n\nevent: progress\nid: 1\ndata: {"stage":"planning","progress_pct":45}\n\nevent: comple';
+    const chunk1 =
+      ': heartbeat\n\nevent: progress\nid: 1\ndata: {"stage":"planning","progress_pct":45}\n\nevent: comple';
     const r1 = parseSseChunkBuffer(chunk1);
     expect(r1.events).toHaveLength(1);
     expect(r1.events[0]).toEqual({
@@ -125,7 +226,7 @@ describe('SSE Parser, Auth Header Hygiene & Offline IndexedDB Stores', () => {
     setAccessToken(null);
   });
 
-  it('stores pieces, renders, outbox and Ley 25.326 local pain entries cleanly', async () => {
+  it('stores pieces, renders, outbox and local pain entries cleanly', async () => {
     await offlineDb.putPiece({
       key: 'r1:sha256:abc',
       routine_id: 'r1',

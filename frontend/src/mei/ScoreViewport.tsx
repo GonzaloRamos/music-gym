@@ -57,7 +57,7 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
   const lastHighlightedRef = useRef<string[]>([]);
 
   const [verovioSvg, setVerovioSvg] = useState<string | null>(null);
-  const [renderEngineLabel, setRenderEngineLabel] = useState<string>('Renderizador instantáneo SVG');
+  const [renderEngineLabel, setRenderEngineLabel] = useState<string>('Partitura y tablatura');
   const [workerLoading, setWorkerLoading] = useState<boolean>(false);
 
   const fallbackSvg = useMemo(() => {
@@ -73,10 +73,10 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
       setVerovioSvg(null);
       setRenderEngineLabel(
         notationView === 'tab'
-          ? 'Vista solo tablatura (SVG determinístico)'
+          ? 'Vista solo tablatura'
           : notationView === 'staff'
-            ? 'Vista solo pentagrama (SVG determinístico)'
-            : 'Vista preliminar SVG'
+            ? 'Vista solo pentagrama'
+            : 'Partitura y tablatura'
       );
       return;
     }
@@ -87,13 +87,13 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
       const cached = await offlineDb.getRender(cacheKey);
       if (!cancelled && cached?.svg) {
         setVerovioSvg(sanitizeVerovioSvg(cached.svg));
-        setRenderEngineLabel(`Verovio ${cached.verovio_version} (caché local)`);
+        setRenderEngineLabel(layoutMode === 'ribbon' ? 'Vista cinta' : 'Vista página');
         return;
       }
 
       const worker = getVerovioWorker();
       if (!worker) {
-        setRenderEngineLabel('Vista determinística SVG (sin Web Worker)');
+        setRenderEngineLabel('Partitura y tablatura');
         return;
       }
 
@@ -110,7 +110,7 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
           const cleanSvg = sanitizeVerovioSvg(ev.data.svg);
           setVerovioSvg(cleanSvg);
           const ver = ev.data.version ?? '6.4.1';
-          setRenderEngineLabel(`Verovio ${ver} · MEI 5.1 (${layoutMode === 'ribbon' ? 'Cinta' : 'Página'})`);
+          setRenderEngineLabel(layoutMode === 'ribbon' ? 'Partitura + TAB · Cinta' : 'Partitura + TAB · Página');
           void offlineDb.putRender({
             key: cacheKey,
             svg: cleanSvg,
@@ -119,7 +119,7 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
           });
         } else {
           setVerovioSvg(null);
-          setRenderEngineLabel('Vista determinística SVG (respaldo)');
+          setRenderEngineLabel('Partitura y tablatura');
         }
       };
 
@@ -202,7 +202,7 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
           PATRÓN · {round.label}
         </span>
         <span className="badge badge-petrol" aria-live="polite">
-          {workerLoading ? 'Cargando Verovio 6.4.1…' : renderEngineLabel}
+          {workerLoading ? 'Preparando partitura…' : renderEngineLabel}
         </span>
       </div>
       <div className="score-viewport" ref={containerRef} data-testid="score-viewport">

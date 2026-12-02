@@ -29,7 +29,7 @@ from app.db.seed_data import (
     USER_LUCIA_ID,
     USER_TOMAS_ID,
     deterministic_uuid,
-    hash_local_password,
+    seed_password_hash_for_user,
 )
 from app.engine_bridge import (
     ENGINE_VERSION,
@@ -79,14 +79,16 @@ async def run_seed(settings: Settings | None = None) -> dict[str, int]:
                 )
                 counts["tenants"] += 1
 
-            # 3. Seed 4 Personas + Memberships + Technical Profiles
-            pw_hash = hash_local_password("musicgym2026")
+            # 3. Seed 4 Personas + Memberships + Technical Profiles (distinct per-user salted PBKDF2-SHA256)
             for u in DEMO_USERS:
+                pw_hash = seed_password_hash_for_user(u["email"])
                 await cur.execute(
                     """
                     INSERT INTO app_user (id, oidc_subject, email, display_name, password_hash, locale, note_naming)
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (id) DO UPDATE SET display_name = EXCLUDED.display_name
+                    ON CONFLICT (id) DO UPDATE SET
+                        display_name = EXCLUDED.display_name,
+                        password_hash = EXCLUDED.password_hash
                     """,
                     (
                         str(u["id"]),

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import bisect
 import math
+import re
+import unicodedata
 from typing import Any
 
 from .catalog import (
@@ -166,11 +168,19 @@ def _finalize_routine(
     routine: RoutineSpec,
     profile: TechnicalProfileSpec,
     repair: bool = True,
+    *,
+    preserve_user_durations: bool = False,
+    protected_round_ids: set[str] | None = None,
 ) -> ResolvedRoutine:
     coverage_debt: list[str] = []
     working = routine
     if repair:
-        working, coverage_debt = repair_routine(working, profile)
+        working, coverage_debt = repair_routine(
+            working,
+            profile,
+            preserve_user_durations=preserve_user_durations,
+            protected_round_ids=protected_round_ids,
+        )
 
     mei_xml, manifest, content_hash = emit_mei_and_manifest(working, profile)
     violations = validate_invariants(working, manifest, mei_xml, profile)
@@ -509,6 +519,91 @@ def resolve_plan_v1(
     return _finalize_routine(spec, profile, repair=True)
 
 
+_VALID_PHASES = ("warmup", "core", "cooldown")
+_VALID_TEMPO_PROFILES = ("steady", "conservative", "standard", "challenge")
+_LABEL_SAFE_RE = re.compile(r"[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñÜü .,:/()\-+#]")
+
+
+def _sanitize_round_label(raw_label: str) -> str:
+    """Sanitize a user-supplied round label to <=60 chars matching catalog/SQL safety rules."""
+    cleaned = unicodedata.normalize("NFKC", raw_label)
+    cleaned = _LABEL_SAFE_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        raise ValueError("El nombre del round no puede estar vacío.")
+    return cleaned[:60].rstrip()
+
+
+def _resolve_catalog_template(
+    exercise_key: Any,
+    catalog_by_id: dict[str, Any],
+) -> ExerciseTemplateSpec:
+    """Resolve an exercise template by DB UUID, template_ref, or template_id."""
+    key_str = str(exercise_key).strip()
+    raw_tpl = catalog_by_id.get(key_str)
+    if raw_tpl is None:
+        for cand in catalog_by_id.values():
+            cand_ref = cand.template_ref if isinstance(cand, ExerciseTemplateSpec) else cand.get("template_ref")
+            cand_id = cand.template_id if isinstance(cand, ExerciseTemplateSpec) else cand.get("template_id")
+            if key_str in (cand_ref, cand_id):
+                raw_tpl = cand
+                break
+    if raw_tpl is None:
+        raw_tpl = get_template_by_ref(key_str)
+    if raw_tpl is None:
+        raw_tpl = get_template_by_ref(f"{key_str}@1")
+    if raw_tpl is None:
+        raise ValueError(f"No se encontró el ejercicio {key_str!r} en el catálogo.")
+    return (
+        raw_tpl
+        if isinstance(raw_tpl, ExerciseTemplateSpec)
+        else ExerciseTemplateSpec.model_validate(raw_tpl)
+    )
+
+
+def _reindex_rounds(rounds: list[RoundSpec]) -> list[RoundSpec]:
+    return [
+        r.model_copy(update={"slot": i + 1, "round_id": f"r{i + 1:02d}"})
+        for i, r in enumerate(rounds)
+    ]
+
+
+def _insert_into_phase_block(
+    rounds: list[RoundSpec],
+    new_round: RoundSpec,
+    target_phase: str,
+    insert_after_slot: int | None = None,
+) -> list[RoundSpec]:
+    """Insert a round cleanly inside target_phase preserving WU+ -> CORE+ -> CD+ ordering."""
+    phase_rank = {"warmup": 0, "core": 1, "cooldown": 2}
+    target_rank = phase_rank[target_phase]
+    phase_indices = [i for i, r in enumerate(rounds) if r.phase == target_phase]
+
+    if insert_after_slot is not None:
+        anchor_idx = next((i for i, r in enumerate(rounds) if r.slot == int(insert_after_slot)), None)
+        if anchor_idx is not None:
+            anchor_phase = rounds[anchor_idx].phase
+            if anchor_phase == target_phase:
+                out = list(rounds)
+                out.insert(anchor_idx + 1, new_round)
+                return out
+            if phase_rank.get(anchor_phase, 1) < target_rank and phase_indices:
+                out = list(rounds)
+                out.insert(phase_indices[0], new_round)
+                return out
+
+    out = list(rounds)
+    if phase_indices:
+        out.insert(phase_indices[-1] + 1, new_round)
+    else:
+        insert_pos = next(
+            (i for i, r in enumerate(out) if phase_rank.get(r.phase, 1) > target_rank),
+            len(out),
+        )
+        out.insert(insert_pos, new_round)
+    return out
+
+
 def apply_remix(
     routine: RoutineSpec,
     remix_req: dict[str, Any],
@@ -516,10 +611,13 @@ def apply_remix(
     catalog_by_id: dict[str, Any],
 ) -> ResolvedRoutine:
     """Apply synchronous deterministic remix operations (rescale, transpose, swap_round,
-    tempo_profile, tuning, toggle_lock, reorder, fork) and revalidate I1-I15."""
+    tempo_profile, tuning, toggle_lock, reorder, fork, add_round, edit_round, remove_round)
+    and revalidate I1-I15."""
     op = str(remix_req.get("operation", "")).strip()
     working = routine.model_copy(deep=True)
     rounds = list(working.rounds)
+    preserve_user_durations = False
+    protected_round_ids: set[str] | None = None
 
     if op == "rescale":
         target_min = remix_req.get("target_minutes")
@@ -545,16 +643,7 @@ def apply_remix(
         ex_key = remix_req.get("exercise_id")
         if slot is None or ex_key is None:
             raise ValueError("swap_round requires slot and exercise_id")
-        raw_tpl = catalog_by_id.get(str(ex_key))
-        if raw_tpl is None:
-            raw_tpl = get_template_by_ref(str(ex_key))
-        if raw_tpl is None:
-            raise ValueError(f"Exercise {ex_key!r} not found in catalog")
-        tpl = (
-            raw_tpl
-            if isinstance(raw_tpl, ExerciseTemplateSpec)
-            else ExerciseTemplateSpec.model_validate(raw_tpl)
-        )
+        tpl = _resolve_catalog_template(ex_key, catalog_by_id)
         new_rounds: list[RoundSpec] = []
         for r in rounds:
             if r.slot == int(slot) and not r.locked:
@@ -575,7 +664,7 @@ def apply_remix(
 
     elif op == "tempo_profile":
         tp = remix_req.get("tempo_profile")
-        if tp not in ("steady", "conservative", "standard", "challenge"):
+        if tp not in _VALID_TEMPO_PROFILES:
             raise ValueError(f"Unsupported tempo_profile: {tp!r}")
         slot = remix_req.get("slot")
         new_rounds = []
@@ -639,11 +728,7 @@ def apply_remix(
             if not src_r.locked and not dst_r.locked and src_r.phase == dst_r.phase:
                 moved = rounds.pop(src_idx)
                 rounds.insert(dst_idx, moved)
-                reindexed = [
-                    r.model_copy(update={"slot": i + 1, "round_id": f"r{i + 1:02d}"})
-                    for i, r in enumerate(rounds)
-                ]
-                working = working.model_copy(update={"rounds": reindexed})
+                working = working.model_copy(update={"rounds": _reindex_rounds(rounds)})
 
     elif op == "fork":
         parent_ref = f"{working.slug or working.title}@{working.version}"
@@ -657,7 +742,178 @@ def apply_remix(
             }
         )
 
+    elif op == "add_round":
+        if len(rounds) >= 14:
+            raise ValueError("La rutina alcanzó el máximo permitido de 14 rounds.")
+        phase = str(remix_req.get("phase") or "").strip()
+        if phase not in _VALID_PHASES:
+            raise ValueError("Elegí una fase válida: warmup, core o cooldown.")
+        ex_key = remix_req.get("exercise_id")
+        if not ex_key:
+            raise ValueError("Elegí un ejercicio del catálogo para agregar el round.")
+        tpl = _resolve_catalog_template(ex_key, catalog_by_id)
+
+        raw_dur = remix_req.get("duration_s")
+        duration_s = 180 if raw_dur is None else int(raw_dur)
+        if not (60 <= duration_s <= 900):
+            raise ValueError("La duración del round debe estar entre 60 y 900 segundos.")
+
+        raw_tp = remix_req.get("tempo_profile")
+        if raw_tp is None:
+            tp = "steady" if phase in ("warmup", "cooldown") else working.tempo_profile
+        else:
+            tp = str(raw_tp)
+            if tp not in _VALID_TEMPO_PROFILES:
+                raise ValueError(f"Perfil de tempo inválido: {tp!r}.")
+
+        raw_key = remix_req.get("key")
+        rnd_key = normalize_key_name(str(raw_key)) if raw_key else working.key
+
+        raw_label = remix_req.get("label")
+        label_override = _sanitize_round_label(str(raw_label)) if raw_label is not None and str(raw_label).strip() else None
+
+        new_round = _round_from_candidate(
+            tpl,
+            slot=len(rounds) + 1,
+            phase=phase,
+            duration_s=duration_s,
+            tempo_profile=tp,
+            key=rnd_key,
+            weight=4,
+            label_override=label_override,
+        ).model_copy(update={"round_id": "r99", "priority": 0})
+
+        insert_after = remix_req.get("insert_after_slot")
+        inserted = _insert_into_phase_block(
+            rounds,
+            new_round,
+            target_phase=phase,
+            insert_after_slot=int(insert_after) if insert_after is not None else None,
+        )
+        reindexed = _reindex_rounds(inserted)
+        # Track the new round's assigned round_id so repair_routine never drops it
+        new_pos = next(i for i, r in enumerate(inserted) if r.round_id == "r99")
+        protected_round_ids = {reindexed[new_pos].round_id}
+        new_target_s = max(600, min(7200, sum(r.duration_s for r in reindexed)))
+        working = working.model_copy(update={"target_s": new_target_s, "rounds": reindexed})
+        preserve_user_durations = True
+
+    elif op == "edit_round":
+        slot = remix_req.get("slot")
+        if slot is None:
+            raise ValueError("Indicá la posición del round que querés editar.")
+        idx = next((i for i, r in enumerate(rounds) if r.slot == int(slot)), None)
+        if idx is None:
+            raise ValueError(f"No se encontró el round en la posición {slot}.")
+        target = rounds[idx]
+        if target.locked:
+            raise ValueError("El round está bloqueado; desbloquealo antes de editarlo.")
+
+        new_phase = target.phase
+        if remix_req.get("phase") is not None:
+            cand_phase = str(remix_req["phase"]).strip()
+            if cand_phase not in _VALID_PHASES:
+                raise ValueError("Elegí una fase válida: warmup, core o cooldown.")
+            if cand_phase != target.phase:
+                same_phase_count = sum(1 for r in rounds if r.phase == target.phase)
+                if same_phase_count <= 1:
+                    raise ValueError(
+                        "Cada rutina necesita al menos un round de entrada en calor, núcleo y calma."
+                    )
+            new_phase = cand_phase
+
+        new_duration_s = target.duration_s
+        if remix_req.get("duration_s") is not None:
+            new_duration_s = int(remix_req["duration_s"])
+            if not (60 <= new_duration_s <= 900):
+                raise ValueError("La duración del round debe estar entre 60 y 900 segundos.")
+
+        new_key = target.key
+        if remix_req.get("key") is not None and str(remix_req["key"]).strip():
+            new_key = normalize_key_name(str(remix_req["key"]))
+
+        new_tp = target.tempo_profile
+        if remix_req.get("tempo_profile") is not None:
+            cand_tp = str(remix_req["tempo_profile"]).strip()
+            if cand_tp not in _VALID_TEMPO_PROFILES:
+                raise ValueError(f"Perfil de tempo inválido: {cand_tp!r}.")
+            new_tp = cand_tp  # type: ignore[assignment]
+        elif new_phase != target.phase:
+            new_tp = "steady" if new_phase in ("warmup", "cooldown") else "standard"
+
+        explicit_label = (
+            _sanitize_round_label(str(remix_req["label"]))
+            if remix_req.get("label") is not None
+            else None
+        )
+
+        if remix_req.get("exercise_id") is not None and str(remix_req["exercise_id"]).strip():
+            tpl = _resolve_catalog_template(remix_req["exercise_id"], catalog_by_id)
+            edited = _round_from_candidate(
+                tpl,
+                slot=target.slot,
+                phase=new_phase,
+                duration_s=new_duration_s,
+                tempo_profile=new_tp,
+                key=new_key,
+                weight=target.weight,
+                label_override=explicit_label,
+            ).model_copy(update={"round_id": "r99", "priority": 0})
+        else:
+            edited = target.model_copy(
+                update={
+                    "round_id": "r99",
+                    "phase": new_phase,
+                    "duration_s": new_duration_s,
+                    "key": new_key,
+                    "tempo_profile": new_tp,
+                    "high_intensity": (new_phase == "core") and (new_tp in ("standard", "challenge")),
+                    "label": explicit_label if explicit_label is not None else target.label,
+                    "priority": 0,
+                }
+            )
+
+        remaining = [r for i, r in enumerate(rounds) if i != idx]
+        if new_phase != target.phase:
+            updated_list = _insert_into_phase_block(remaining, edited, target_phase=new_phase)
+        else:
+            updated_list = list(rounds)
+            updated_list[idx] = edited
+
+        reindexed = _reindex_rounds(updated_list)
+        edited_pos = next(i for i, r in enumerate(updated_list) if r.round_id == "r99")
+        protected_round_ids = {reindexed[edited_pos].round_id}
+        new_target_s = max(600, min(7200, sum(r.duration_s for r in reindexed)))
+        working = working.model_copy(update={"target_s": new_target_s, "rounds": reindexed})
+        preserve_user_durations = True
+
+    elif op == "remove_round":
+        slot = remix_req.get("slot")
+        if slot is None:
+            raise ValueError("Indicá la posición del round que querés eliminar.")
+        idx = next((i for i, r in enumerate(rounds) if r.slot == int(slot)), None)
+        if idx is None:
+            raise ValueError(f"No se encontró el round en la posición {slot}.")
+        target = rounds[idx]
+        if target.locked:
+            raise ValueError("El round está bloqueado; desbloquealo antes de eliminarlo.")
+        same_phase_count = sum(1 for r in rounds if r.phase == target.phase)
+        if same_phase_count <= 1:
+            raise ValueError(
+                "Cada rutina necesita al menos un round de entrada en calor, núcleo y calma."
+            )
+        remaining = _reindex_rounds([r for i, r in enumerate(rounds) if i != idx])
+        new_target_s = max(600, min(7200, sum(r.duration_s for r in remaining)))
+        working = working.model_copy(update={"target_s": new_target_s, "rounds": remaining})
+        preserve_user_durations = True
+
     else:
         raise ValueError(f"Unsupported remix operation: {op!r}")
 
-    return _finalize_routine(working, profile, repair=True)
+    return _finalize_routine(
+        working,
+        profile,
+        repair=True,
+        preserve_user_durations=preserve_user_durations,
+        protected_round_ids=protected_round_ids,
+    )

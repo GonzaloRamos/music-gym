@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 TechniqueLiteral = Literal[
     "alt_picking",
@@ -35,8 +35,24 @@ class StrictModel(BaseModel):
 
 
 class LoginRequest(StrictModel):
+    identifier: str | None = Field(default=None, min_length=1, max_length=120)
+    email: EmailStr | None = None
+    password: str = Field(min_length=1, max_length=128)
+
+    @model_validator(mode="after")
+    def _require_identifier_or_email(self) -> "LoginRequest":
+        ident = (self.identifier or "").strip()
+        if not ident and not self.email:
+            raise ValueError("Ingresá tu usuario o correo electrónico.")
+        return self
+
+
+class RegisterRequest(StrictModel):
+    display_name: str = Field(min_length=2, max_length=120)
     email: EmailStr
-    password: str | None = Field(default=None, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
+    instrument: InstrumentLiteral = "guitar_6"
+    level: LevelLiteral = "intermediate"
 
 
 class TechnicalProfileUpdateRequest(StrictModel):
@@ -82,6 +98,9 @@ class RemixRequest(StrictModel):
         "toggle_lock",
         "reorder",
         "fork",
+        "add_round",
+        "edit_round",
+        "remove_round",
     ]
     commit: bool = True
     target_minutes: int | None = Field(default=None, ge=10, le=120)
@@ -92,6 +111,10 @@ class RemixRequest(StrictModel):
     tempo_profile: TempoProfileLiteral | None = None
     tuning: TuningLiteral | None = None
     title: str | None = Field(default=None, max_length=120)
+    phase: Literal["warmup", "core", "cooldown"] | None = None
+    duration_s: int | None = Field(default=None, ge=60, le=900)
+    label: str | None = Field(default=None, min_length=1, max_length=60)
+    insert_after_slot: int | None = Field(default=None, ge=0, le=14)
 
 
 class RoutineGenerateRequest(StrictModel):

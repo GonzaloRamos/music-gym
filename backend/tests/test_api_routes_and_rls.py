@@ -38,7 +38,10 @@ async def test_health_ready_auth_profile_calibration_and_catalog(client: httpx.A
     assert ready.status_code == 200
     assert ready.json()["db"] == "ok"
 
-    personas = (await client.get("/v1/auth/personas")).json()
+    # Unauthenticated /v1/auth/personas is locked down (OWASP API2)
+    assert (await client.get("/v1/auth/personas")).status_code == 401
+    admin_hdrs = await login_as(client, "admin@musicgym.demo")
+    personas = (await client.get("/v1/auth/personas", headers=admin_hdrs)).json()
     assert personas["auth_mode"] == "local"
     assert len(personas["personas"]) == 4
 

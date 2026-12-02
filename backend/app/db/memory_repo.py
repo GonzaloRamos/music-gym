@@ -21,7 +21,7 @@ from app.db.seed_data import (
     USER_LUCIA_ID,
     USER_TOMAS_ID,
     deterministic_uuid,
-    hash_local_password,
+    seed_password_hash_for_user,
 )
 from app.engine_bridge import (
     ENGINE_VERSION,
@@ -88,8 +88,8 @@ class MemoryRepository:
         for t in DEMO_TENANTS:
             self.tenants[t["id"]] = dict(t)
 
-        pw_hash = hash_local_password("musicgym2026")
         for u in DEMO_USERS:
+            pw_hash = seed_password_hash_for_user(u["email"])
             self.users[u["id"]] = {
                 "id": u["id"],
                 "oidc_subject": u["oidc_subject"],
@@ -248,12 +248,18 @@ class MemoryRepository:
             )
         return sorted(out, key=lambda x: x["user_id"])
 
-    async def get_user_by_email(self, email: str) -> dict[str, Any] | None:
+    async def get_user_by_identifier(self, identifier: str) -> dict[str, Any] | None:
+        ident = identifier.strip().lower()
+        if not ident:
+            return None
+        fallback_match: dict[str, Any] | None = None
         for (tid, uid), mem in self.memberships.items():
             u = self.users[uid]
-            if u["email"].lower() == email.lower():
+            email_l = u["email"].lower()
+            username_l = email_l.split("@", 1)[0]
+            if email_l == ident or username_l == ident:
                 t = self.tenants[tid]
-                return {
+                rec = {
                     "user_id": uid,
                     "tenant_id": tid,
                     "tenant_name": t["name"],
@@ -266,7 +272,108 @@ class MemoryRepository:
                     "plan": t["plan"],
                     "monthly_ai_quota": t["monthly_ai_quota"],
                 }
-        return None
+                if email_l == ident:
+                    return rec
+                fallback_match = rec
+        return fallback_match
+
+    async def get_user_by_email(self, email: str) -> dict[str, Any] | None:
+        return await self.get_user_by_identifier(email)
+
+    async def register_personal_user(
+        self,
+        *,
+        display_name: str,
+        email: str,
+        password_hash: str,
+        instrument: str = "guitar_6",
+        level: str = "intermediate",
+    ) -> dict[str, Any] | None:
+        clean_email = email.strip().lower()
+        for existing in self.users.values():
+            if existing["email"].lower() == clean_email:
+                return None
+
+        tid = uuid.uuid4()
+        uid = uuid.uuid4()
+        tenant_name = f"Espacio Personal {display_name}"[:120]
+        tuning = "bass_4_standard" if instrument == "bass_4" else "E_standard"
+        self.tenants[tid] = {
+            "id": tid,
+            "kind": "personal",
+            "name": tenant_name,
+            "plan": "free",
+            "ai_budget_usd_month": 0.50,
+            "monthly_ai_quota": 20,
+        }
+        self.users[uid] = {
+            "id": uid,
+            "oidc_subject": f"local|{uid.hex}",
+            "email": clean_email,
+            "display_name": display_name[:120],
+            "password_hash": password_hash,
+            "locale": "es-AR",
+            "note_naming": "cde",
+        }
+        self.memberships[(tid, uid)] = {"tenant_id": tid, "user_id": uid, "role": "owner"}
+        self.profiles[(tid, uid)] = {
+            "instrument": instrument,
+            "tuning": tuning,
+            "scale_mm": 864 if instrument == "bass_4" else 648,
+            "frets": 22,
+            "level": level,
+            "max_span_mm": {"beginner": 100, "intermediate": 110, "advanced": 125}.get(level, 110),
+            "laterality": "right",
+            "minutes_per_day": 30,
+            "weekly_goal_sessions": 3,
+            "clean_nps_by_technique": dict(DEFAULT_CLEAN_NPS),
+            "pain_restricted": False,
+            "progression_frozen": False,
+            "pain_events_7d": 0,
+            "pain_share_consent": False,
+        }
+
+        catalog = await self.list_exercises(tid)
+        prof = await self.get_technical_profile(tid, uid)
+        starter_slugs = ("bajo-fundamentos-30", "descarga-30") if instrument == "bass_4" else ("express-20-pua", "tecnica-total-60")
+        for slug in starter_slugs:
+            preset = next((p for p in PRESET_ROUTINE_SPECS if p["slug"] == slug), None)
+            if not preset:
+                continue
+            resolved = build_template_routine(
+                constraints={"total_minutes": preset["minutes"]},
+                profile=prof,
+                catalog_exercises=catalog,
+                slug=preset["slug"],
+            )
+            await self.create_routine_with_version(
+                tenant_id=tid,
+                owner_id=uid,
+                title=preset["title"],
+                description=preset["description"],
+                slug=preset["slug"],
+                is_catalog_preset=True,
+                dsl=resolved.dsl,
+                manifest=resolved.manifest,
+                mei_xml=resolved.mei_xml,
+                content_hash=resolved.content_hash,
+                source="template",
+                degraded=False,
+                degraded_reason=None,
+                rationale=None,
+            )
+
+        return {
+            "user_id": uid,
+            "tenant_id": tid,
+            "tenant_name": tenant_name,
+            "email": clean_email,
+            "display_name": display_name[:120],
+            "role": "owner",
+            "plan": "free",
+            "locale": "es-AR",
+            "note_naming": "cde",
+        }
 
     async def get_auth_user_details(self, tenant_id: UUID, user_id: UUID) -> dict[str, Any] | None:
         mem = self.memberships.get((tenant_id, user_id))
