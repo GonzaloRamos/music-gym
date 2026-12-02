@@ -148,10 +148,12 @@ export const EditorRemixView: React.FC = () => {
   const {
     user,
     profile,
+    routines,
     activeRoutine,
     noteNaming,
     backendConnected,
     isOnline,
+    selectRoutine,
     setActiveRoutineDirect,
     refreshRoutines,
     setView,
@@ -584,11 +586,32 @@ export const EditorRemixView: React.FC = () => {
       <div className="card" style={{ padding: '0.85rem 1.15rem' }}>
         <div className="row-between">
           <div>
-            <h1 className="card-title" style={{ fontSize: '1.25rem' }}>
-              <Sliders size={20} aria-hidden="true" />
-              Editor · {activeRoutine.title} (v{activeRoutine.version})
-            </h1>
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.84rem', color: 'var(--muted)' }}>
+            <div className="row" style={{ gap: '0.6rem' }}>
+              <h1 className="card-title" style={{ fontSize: '1.2rem' }}>
+                <Sliders size={20} aria-hidden="true" />
+                Editor
+              </h1>
+              <select
+                className="select"
+                aria-label="Cambiar rutina en el editor"
+                data-testid="editor-routine-switcher"
+                value={activeRoutine.id}
+                disabled={remixBusy}
+                style={{ minHeight: 36, padding: '0.25rem 0.65rem', fontWeight: 700 }}
+                onChange={(e) => {
+                  setEditingSlot(null);
+                  setShowAddForm(false);
+                  void selectRoutine(e.target.value);
+                }}
+              >
+                {routines.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.title} · v{r.version} ({Math.round(r.total_seconds / 60)} min)
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: 'var(--muted)' }}>
               {UX_COPY.aiVsRulesBanner}
             </p>
           </div>

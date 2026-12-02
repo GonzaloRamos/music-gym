@@ -4,7 +4,13 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient, parseSseChunkBuffer, setAccessToken } from '../api/client';
-import { DEFAULT_OFFLINE_PROFILE, DEFAULT_OFFLINE_USER } from '../api/demoFallback';
+import {
+  DEFAULT_OFFLINE_PROFILE,
+  DEFAULT_OFFLINE_USER,
+  GOLDEN_OFFLINE_MEI,
+  GOLDEN_OFFLINE_ROUTINE,
+  OFFLINE_PROGRESS_SUMMARY,
+} from '../api/demoFallback';
 import { offlineDb } from '../offline/db';
 import { App } from '../App';
 
@@ -153,6 +159,139 @@ describe('H8 Auth Flow, H10 Round CRUD Payloads, H9 Commercial Copy & Offline St
     expect(seenOps[1].label).toBe('Legato editado');
     expect(seenOps[2].slot).toBe(2);
 
+    fetchSpy.mockRestore();
+    setAccessToken(null);
+  });
+
+  it('H11: 1-click «Tocar en Atril» on a Home routine card selects it and opens Atril with in-place switcher', async () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    setAccessToken('eyJ.h11.jwt');
+
+    const secondRoutine = {
+      ...GOLDEN_OFFLINE_ROUTINE,
+      id: '00000000-0000-4000-8000-000000000099',
+      title: 'Legato Lab 30',
+      manifest: { ...GOLDEN_OFFLINE_ROUTINE.manifest, routine_title: 'Legato Lab 30', total_duration_s: 1800 },
+    };
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/readyz') {
+        return new Response(
+          JSON.stringify({
+            status: 'ready',
+            db: 'ok',
+            engine_version: '1.0.0',
+            ai_execution_mode: 'hybrid_gemini',
+            ollama_reachable: true,
+            effective_level: 'L1',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/v1/auth/me') {
+        return new Response(JSON.stringify(DEFAULT_OFFLINE_USER), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url === '/v1/profile/technical') {
+        return new Response(JSON.stringify(DEFAULT_OFFLINE_PROFILE), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url === '/v1/routines') {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: GOLDEN_OFFLINE_ROUTINE.id,
+                slug: 'express-15',
+                title: 'Express 15',
+                version: 1,
+                total_seconds: 900,
+                key: 'A',
+                instrument: 'guitar_6',
+                source: 'template',
+                degraded: false,
+                is_catalog_preset: true,
+                updated_at: '2026-12-02T00:00:00Z',
+              },
+              {
+                id: secondRoutine.id,
+                slug: 'legato-lab-30',
+                title: 'Legato Lab 30',
+                version: 1,
+                total_seconds: 1800,
+                key: 'A',
+                instrument: 'guitar_6',
+                source: 'template',
+                degraded: false,
+                is_catalog_preset: true,
+                updated_at: '2026-12-02T00:00:00Z',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === `/v1/routines/${secondRoutine.id}`) {
+        return new Response(JSON.stringify(secondRoutine), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url === `/v1/routines/${GOLDEN_OFFLINE_ROUTINE.id}`) {
+        return new Response(JSON.stringify(GOLDEN_OFFLINE_ROUTINE), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url === '/v1/progress/summary') {
+        return new Response(JSON.stringify(OFFLINE_PROGRESS_SUMMARY), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/score')) {
+        return new Response(GOLDEN_OFFLINE_MEI, {
+          status: 200,
+          headers: { 'Content-Type': 'application/mei+xml' },
+        });
+      }
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    await act(async () => {
+      root.render(React.createElement(App));
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    const playBtn = host.querySelector<HTMLButtonElement>('[data-testid="play-routine-legato-lab-30"]');
+    expect(playBtn).not.toBeNull();
+
+    await act(async () => {
+      playBtn!.click();
+      await new Promise((r) => setTimeout(r, 60));
+    });
+
+    expect(host.querySelector('[data-testid="atril-player"]')).not.toBeNull();
+    const switcher = host.querySelector<HTMLSelectElement>('[data-testid="atril-routine-switcher"]');
+    expect(switcher).not.toBeNull();
+    expect(switcher!.value).toBe(secondRoutine.id);
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
     fetchSpy.mockRestore();
     setAccessToken(null);
   });

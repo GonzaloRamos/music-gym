@@ -39,12 +39,14 @@ import { useApp } from '../../state/AppContext';
 
 export const AtrilPlayerView: React.FC = () => {
   const {
+    routines,
     activeRoutine,
     activeMeiXml,
     backendConnected,
     isOnline,
     stageMode,
     setStageMode,
+    selectRoutine,
     setCompletedSession,
     setView,
   } = useApp();
@@ -458,9 +460,30 @@ export const AtrilPlayerView: React.FC = () => {
               <ArrowLeft size={16} aria-hidden="true" />
               Salir
             </button>
-            <strong style={{ fontSize: '1rem', color: 'var(--petrol)' }}>
-              {activeRoutine.title}
-            </strong>
+            <select
+              className="select"
+              aria-label="Cambiar práctica desde el atril"
+              data-testid="atril-routine-switcher"
+              value={activeRoutine.id}
+              disabled={isPlaying}
+              title={isPlaying ? 'Pausá para cambiar de práctica' : 'Cambiar práctica sin salir del atril'}
+              style={{ minHeight: 36, padding: '0.25rem 0.6rem', fontWeight: 700, color: 'var(--petrol)' }}
+              onChange={async (e) => {
+                const nextId = e.target.value;
+                sharedAudioEngine.stop();
+                setIsPlaying(false);
+                setRoundIdx(0);
+                setElapsedRoundS(0);
+                pausedAtRoundSRef.current = 0;
+                await selectRoutine(nextId);
+              }}
+            >
+              {routines.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.title} ({Math.round(r.total_seconds / 60)} min)
+                </option>
+              ))}
+            </select>
             <span className="badge badge-petrol mono">
               Restan {formatMmSs(totalRemainingS)}
             </span>
