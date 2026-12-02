@@ -87,8 +87,10 @@ export const AdminConsoleView: React.FC = () => {
   const [pullProgress, setPullProgress] = useState<OllamaPullProgress | null>(null);
   const pullAbortRef = useRef<AbortController | null>(null);
 
+  const isAdminRole = user.role === 'platform_admin' || user.role === 'school_admin';
+
   const loadAll = useCallback(async () => {
-    if (!backendConnected) return;
+    if (!backendConnected || !isAdminRole) return;
     setLoading(true);
     try {
       const [cfg, oll, tel, reg, aud] = await Promise.all([
@@ -120,7 +122,7 @@ export const AdminConsoleView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [backendConnected]);
+  }, [backendConnected, isAdminRole]);
 
   useEffect(() => {
     void loadAll();

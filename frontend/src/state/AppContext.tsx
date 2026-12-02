@@ -178,8 +178,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const loginRes = await apiClient.login(email);
         setAccessToken(loginRes.access_token);
-        await hydrateAfterAuth(loginRes.user);
-        // Smart default view based on switched persona role
+        // Switch view synchronously BEFORE awaiting hydration so role-restricted views unmount first
         if (loginRes.user.role === 'platform_admin') {
           setView('admin');
         } else if (loginRes.user.role === 'teacher') {
@@ -187,6 +186,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else {
           setView('home');
         }
+        await hydrateAfterAuth(loginRes.user);
       } catch {
         // Offline demo persona switch
         const found = personas.find((p) => p.email === email) ?? SEEDED_DEMO_PERSONAS[0];

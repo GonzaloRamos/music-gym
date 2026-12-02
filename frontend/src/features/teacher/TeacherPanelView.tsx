@@ -59,8 +59,11 @@ export const TeacherPanelView: React.FC = () => {
   const [assignMessage, setAssignMessage] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<'all' | 'alerts' | 'low'>('all');
 
+  const isTeacherRole =
+    user.role === 'teacher' || user.role === 'school_admin' || user.role === 'platform_admin';
+
   const refreshTeacher = async () => {
-    if (!backendConnected) return;
+    if (!backendConnected || !isTeacherRole) return;
     try {
       const [prog, asg] = await Promise.all([
         apiClient.getTeacherStudentsProgress(),
@@ -78,7 +81,7 @@ export const TeacherPanelView: React.FC = () => {
 
   useEffect(() => {
     void refreshTeacher();
-  }, [backendConnected, user.user_id]);
+  }, [backendConnected, user.user_id, user.role]);
 
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();

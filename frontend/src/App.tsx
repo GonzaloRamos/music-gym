@@ -11,7 +11,10 @@ import { TeacherPanelView } from './features/teacher/TeacherPanelView';
 import { AppProvider, useApp } from './state/AppContext';
 
 const ActiveScreen: React.FC = () => {
-  const { view } = useApp();
+  const { view, user } = useApp();
+  const canViewTeacher =
+    user.role === 'teacher' || user.role === 'school_admin' || user.role === 'platform_admin';
+  const canViewAdmin = user.role === 'platform_admin' || user.role === 'school_admin';
 
   return (
     <div className="app-shell">
@@ -26,8 +29,8 @@ const ActiveScreen: React.FC = () => {
         {view === 'postsession' && <PostSessionView />}
         {view === 'editor' && <EditorRemixView />}
         {view === 'progress' && <ProgressTheoryView />}
-        {view === 'teacher' && <TeacherPanelView />}
-        {view === 'admin' && <AdminConsoleView />}
+        {view === 'teacher' && (canViewTeacher ? <TeacherPanelView /> : <HomeView />)}
+        {view === 'admin' && (canViewAdmin ? <AdminConsoleView /> : <HomeView />)}
       </main>
     </div>
   );
