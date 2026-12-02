@@ -1,0 +1,63 @@
+# ==============================================================================
+# Music Gym — Stage 0 Hardened Reverse Proxy & Static SPA Server
+# ==============================================================================
+{
+	auto_https off
+	admin off
+}
+
+:{$PORT:8080} {
+	# Baseline security headers applied across all responses
+	header {
+		# Strict CSP: NO 'unsafe-inline' or 'unsafe-eval' in script-src.
+		# Allows Verovio WASM ('wasm-unsafe-eval'), Web Workers/AudioWorklets (blob:),
+		# and exported SVG/Canvas images & audio buffers (data:/blob:).
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	# Unbuffered SSE endpoints (job progress & Ollama model pull streams)
+	# Deliberately omits gzip/zstd encoding to guarantee immediate event flushing.
+	@sse {
+		path /v1/jobs/*/events /v1/admin/ollama/pull
+	}
+	handle @sse {
+		header Cache-Control "no-cache, no-transform"
+		header X-Accel-Buffering "no"
+		reverse_proxy {$API_UPSTREAM:api:8000} {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	# Backend API, OpenAPI spec & health endpoints
+	@api {
+		path /v1 /v1/* /docs /docs/* /openapi.json /healthz /readyz
+	}
+	handle @api {
+		encode zstd gzip
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	# Frontend SPA static assets with fallback to /index.html
+	handle {
+		encode zstd gzip
+		root * /srv/frontend
+
+		@immutable_assets path /assets/*
+		header @immutable_assets Cache-Control "public, max-age=31536000, immutable"
+
+		@html path / /index.html
+		header @html Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
+}

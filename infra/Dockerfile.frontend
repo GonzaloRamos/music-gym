@@ -1,0 +1,37 @@
+# ==============================================================================
+# Music Gym — Frontend SPA Build (Node 20-alpine) + Caddy 2 Runtime
+# ==============================================================================
+
+FROM node:20-alpine AS builder
+
+WORKDIR /src/frontend
+
+COPY frontend/package*.json ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY frontend/ ./
+RUN npm run build
+
+
+FROM caddy:2-alpine AS runtime
+
+RUN addgroup -g 10001 -S caddyuser \
+    && adduser -u 10001 -S -G caddyuser -H -s /sbin/nologin caddyuser \
+    && mkdir -p /srv/frontend /config /data /etc/caddy \
+    && chown -R 10001:10001 /srv/frontend /config /data /etc/caddy
+
+COPY --from=builder --chown=10001:10001 /src/frontend/dist /srv/frontend
+COPY --chown=10001:10001 infra/Caddyfile /etc/caddy/Caddyfile
+
+ENV XDG_CONFIG_HOME=/config \
+    XDG_DATA_HOME=/data \
+    PORT=8080
+
+USER 10001:10001
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

@@ -1,0 +1,177 @@
+# ==============================================================================
+# Music Gym — Stage 0 Hardened Docker Compose Stack
+# Services:
+#   - postgres : pgvector/pgvector:pg16 (internal 5432, loopback host 5433)
+#   - api      : FastAPI backend (internal 8000, non-root, cap_drop ALL)
+#   - worker   : Async job worker (non-root, cap_drop ALL)
+#   - caddy    : SPA static server + unbuffered SSE reverse proxy (host 8080)
+# Security invariants:
+#   - No docker.sock mount anywhere
+#   - Non-root runtime users, no-new-privileges:true, cap_drop: [ALL], mem_limit
+#   - Host Ollama reachable via host.docker.internal:host-gateway
+# ==============================================================================
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql://${POSTGRES_APP_USER:-mgym_app}:${POSTGRES_APP_PASSWORD:-change-me-postgres-app}@postgres:5432/${POSTGRES_DB:-music_gym}
+  DATABASE_ADMIN_URL: postgresql://${POSTGRES_USER:-mgym_admin}:${POSTGRES_PASSWORD:-change-me-postgres-admin}@postgres:5432/${POSTGRES_DB:-music_gym}
+  AUTH_MODE: ${AUTH_MODE:-local}
+  JWT_SECRET: ${JWT_SECRET:-change-me-in-prod}
+  AI_EXECUTION_MODE: ${AI_EXECUTION_MODE:-hybrid_gemini}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_PRIMARY_MODEL: ${GEMINI_PRIMARY_MODEL:-gemini-2.5-flash}
+  GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-gemini-2.5-flash-lite}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+  OLLAMA_DEFAULT_MODEL: ${OLLAMA_DEFAULT_MODEL:-qwen2.5:1.5b}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+  MONTHLY_AI_BUDGET_USD: ${MONTHLY_AI_BUDGET_USD:-10.0}
+  BLOB_STORAGE_DIR: /app/blobs
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-music_gym}
+      POSTGRES_USER: ${POSTGRES_USER:-mgym_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-postgres-admin}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-mgym_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-change-me-postgres-app}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mgym_admin} -d ${POSTGRES_DB:-music_gym}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    cap_drop:
+      - ALL
+    # Minimal capabilities required by official postgres entrypoint to chown PGDATA & gosu postgres
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    networks:
+      - mgym_internal
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.backend
+    restart: unless-stopped
+    user: "10001:10001"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - blobs:/app/blobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,nosuid
+    mem_limit: 512m
+    networks:
+      - mgym_internal
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.backend
+    command: ["python", "-m", "app.workers.runner"]
+    restart: unless-stopped
+    user: "10001:10001"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - blobs:/app/blobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import pathlib; assert any('app.workers.runner' in p.read_text(errors='ignore') for p in pathlib.Path('/proc').glob('[0-9]*/cmdline'))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,nosuid
+    mem_limit: 512m
+    networks:
+      - mgym_internal
+
+  caddy:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.frontend
+    restart: unless-stopped
+    user: "10001:10001"
+    ports:
+      - "${CADDY_HTTP_PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      API_UPSTREAM: "api:8000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,nosuid,noexec
+      - /config:size=16m,nosuid,noexec
+      - /data:size=16m,nosuid,noexec
+    mem_limit: 256m
+    networks:
+      - mgym_internal
+
+volumes:
+  pgdata:
+  blobs:
+
+networks:
+  mgym_internal:
+    driver: bridge
