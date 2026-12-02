@@ -389,4 +389,77 @@ describe('H8 Auth Flow, H10 Round CRUD Payloads, H9 Commercial Copy & Offline St
     expect(items.some((i) => i.id === 'out-1')).toBe(true);
     await offlineDb.removeOutbox('out-1');
   });
+
+  it('H12: Gemini key vault API methods send write-only payloads and NEVER persist keys in browser storage', async () => {
+    setAccessToken('eyJ.admin.jwt');
+    const calls: Array<{ url: string; method: string; body?: string }> = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      const body = init?.body ? String(init.body) : undefined;
+      calls.push({ url, method, body });
+
+      if (url === '/v1/admin/ai-config/gemini-key' && method === 'PUT') {
+        return new Response(
+          JSON.stringify({
+            configured: true,
+            source: 'ui_encrypted',
+            key_hint: 'test…3456',
+            updated_at: '2026-12-02T20:00:00Z',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/v1/admin/ai-config/gemini-key:test' && method === 'POST') {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            model: 'gemini-2.5-flash',
+            latency_ms: 142,
+            http_status: 200,
+            detail: 'Conexión exitosa',
+            source: 'ui_encrypted',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/v1/admin/ai-config/gemini-key' && method === 'DELETE') {
+        return new Response(
+          JSON.stringify({
+            configured: false,
+            source: 'none',
+            key_hint: null,
+            updated_at: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    const sampleKey = 'test-gemini-vault-key-123456';
+    const saved = await apiClient.setGeminiApiKey(sampleKey);
+    expect(saved.configured).toBe(true);
+    expect(saved.source).toBe('ui_encrypted');
+
+    const tested = await apiClient.testGeminiApiKey();
+    expect(tested.ok).toBe(true);
+    expect(tested.latency_ms).toBe(142);
+
+    const revoked = await apiClient.deleteGeminiApiKey();
+    expect(revoked.configured).toBe(false);
+    expect(revoked.source).toBe('none');
+
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'PUT /v1/admin/ai-config/gemini-key',
+      'POST /v1/admin/ai-config/gemini-key:test',
+      'DELETE /v1/admin/ai-config/gemini-key',
+    ]);
+    // Verify API key is NEVER persisted in localStorage or sessionStorage
+    expect(JSON.stringify(localStorage)).not.toContain(sampleKey);
+    expect(JSON.stringify(sessionStorage)).not.toContain(sampleKey);
+
+    fetchSpy.mockRestore();
+    setAccessToken(null);
+  });
 });

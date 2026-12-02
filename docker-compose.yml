@@ -18,6 +18,7 @@ x-backend-env: &backend-env
   DATABASE_ADMIN_URL: postgresql://${POSTGRES_USER:-mgym_admin}:${POSTGRES_PASSWORD:-change-me-postgres-admin}@postgres:5432/${POSTGRES_DB:-music_gym}
   AUTH_MODE: ${AUTH_MODE:-local}
   JWT_SECRET: ${JWT_SECRET:-change-me-in-prod}
+  APP_SECRETS_KEY: ${APP_SECRETS_KEY:-}
   AI_EXECUTION_MODE: ${AI_EXECUTION_MODE:-hybrid_gemini}
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   GEMINI_PRIMARY_MODEL: ${GEMINI_PRIMARY_MODEL:-gemini-2.5-flash}

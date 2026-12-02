@@ -203,6 +203,34 @@ class OllamaPullRequest(StrictModel):
     model: str = Field(min_length=1, max_length=64)
 
 
+class GeminiKeySetRequest(StrictModel):
+    api_key: str = Field(min_length=10, max_length=256)
+
+    @model_validator(mode="after")
+    def _clean_and_validate_key(self) -> "GeminiKeySetRequest":
+        cleaned = self.api_key.strip()
+        if len(cleaned) < 10 or len(cleaned) > 256 or any(ch.isspace() for ch in cleaned):
+            raise ValueError("La clave de API debe tener entre 10 y 256 caracteres sin espacios.")
+        self.api_key = cleaned
+        return self
+
+
+class GeminiKeyTestRequest(StrictModel):
+    api_key: str | None = Field(default=None, max_length=256)
+
+    @model_validator(mode="after")
+    def _clean_optional_key(self) -> "GeminiKeyTestRequest":
+        if self.api_key is not None:
+            cleaned = self.api_key.strip()
+            if not cleaned:
+                self.api_key = None
+            elif len(cleaned) < 10 or any(ch.isspace() for ch in cleaned):
+                raise ValueError("La clave de API debe tener al menos 10 caracteres sin espacios.")
+            else:
+                self.api_key = cleaned
+        return self
+
+
 class ModelEndpointCreateRequest(StrictModel):
     model_key: str = Field(pattern=r"^[a-z0-9._:/-]+$", max_length=80)
     provider: Literal["gemini", "ollama", "anthropic", "vllm", "deterministic"]

@@ -236,6 +236,12 @@ async def test_pydantic_extra_forbid_and_ai_config_schema_no_secret_leak(
     ok = await client.get("/v1/admin/ai-config", headers=admin_hdrs)
     assert ok.status_code == 200
     body = ok.json()
-    assert validate_against_schema(body, "ai_config.v1.json") == []
+    core_v1 = {
+        k: v
+        for k, v in body.items()
+        if k not in {"gemini_key_source", "gemini_key_hint", "gemini_key_updated_at"}
+    }
+    assert validate_against_schema(core_v1, "ai_config.v1.json") == []
+    assert body["gemini_key_source"] in {"ui_encrypted", "env", "none"}
     assert "test-gemini-placeholder" not in str(body)
     assert body["gemini_api_key_configured"] is True

@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from app.core.config import Settings, get_settings
+from app.security.secret_vault import scrub_secret
 
 # Published Gemini pricing estimates (USD per 1M tokens) for FinOps ledger
 GEMINI_PRICING_PER_MTOK: dict[str, tuple[float, float]] = {
@@ -91,9 +92,11 @@ class GeminiAdapter:
         expect_json: bool = True,
         temperature: float = 0.1,
         max_output_tokens: int = 1024,
+        api_key: str | None = None,
+        timeout_seconds: float | None = None,
     ) -> AdapterResult:
-        api_key = self._settings.get_gemini_api_key()
-        if not api_key or api_key.startswith("change-me"):
+        resolved_key = (api_key if api_key is not None else self._settings.get_gemini_api_key()).strip()
+        if not resolved_key or resolved_key.startswith("change-me"):
             raise AdapterError(
                 "Gemini API key not configured",
                 reason="missing_gemini_api_key",
@@ -118,8 +121,9 @@ class GeminiAdapter:
         }
         headers = {
             "Content-Type": "application/json",
-            "x-goog-api-key": api_key,  # Header only — never in query string
+            "x-goog-api-key": resolved_key,  # Header only — never in query string
         }
+        timeout = timeout_seconds if timeout_seconds is not None else self._settings.gemini_timeout_seconds
 
         t0 = time.perf_counter()
         try:
@@ -128,15 +132,15 @@ class GeminiAdapter:
                     url,
                     json=payload,
                     headers=headers,
-                    timeout=self._settings.gemini_timeout_seconds,
+                    timeout=timeout,
                 )
             else:
-                async with httpx.AsyncClient(timeout=self._settings.gemini_timeout_seconds) as client:
+                async with httpx.AsyncClient(timeout=timeout) as client:
                     resp = await client.post(url, json=payload, headers=headers)
         except httpx.TimeoutException as exc:
             ms = int((time.perf_counter() - t0) * 1000)
             raise AdapterError(
-                "Gemini request timed out",
+                scrub_secret("Gemini request timed out", resolved_key),
                 reason="gemini_timeout",
                 http_status=504,
                 retryable=True,
@@ -145,7 +149,7 @@ class GeminiAdapter:
         except httpx.HTTPError as exc:
             ms = int((time.perf_counter() - t0) * 1000)
             raise AdapterError(
-                f"Gemini network error: {exc.__class__.__name__}",
+                scrub_secret(f"Gemini network error: {exc.__class__.__name__}", resolved_key),
                 reason="gemini_network_error",
                 http_status=503,
                 retryable=True,

@@ -17,6 +17,8 @@ import type {
   AuthUser,
   CalibrationResult,
   ExerciseItem,
+  GeminiKeyStatusResponse,
+  GeminiKeyTestResponse,
   JobAccepted,
   JobStatus,
   LoginResponse,
@@ -419,10 +421,24 @@ export const apiClient = {
   getTeacherStudentsProgress: () =>
     apiFetch<TeacherProgressResponse>('/v1/teachers/me/students/progress'),
 
-  // Admin: Runtime AI Config (ADR-16), Ollama Manager (H7), Models, Telemetry & Audit Log
+  // Admin: Runtime AI Config, Gemini Key Vault, Ollama Manager, Models, Telemetry & Audit Log
   getAiConfig: () => apiFetch<AiRuntimeConfig>('/v1/admin/ai-config'),
   updateAiConfig: (payload: Partial<AiRuntimeConfig>) =>
     apiFetch<AiRuntimeConfig>('/v1/admin/ai-config', { method: 'PUT', body: payload }),
+  setGeminiApiKey: (apiKey: string) =>
+    apiFetch<GeminiKeyStatusResponse>('/v1/admin/ai-config/gemini-key', {
+      method: 'PUT',
+      body: { api_key: apiKey },
+    }),
+  testGeminiApiKey: (apiKey?: string) =>
+    apiFetch<GeminiKeyTestResponse>('/v1/admin/ai-config/gemini-key:test', {
+      method: 'POST',
+      body: apiKey ? { api_key: apiKey } : {},
+    }),
+  deleteGeminiApiKey: () =>
+    apiFetch<GeminiKeyStatusResponse>('/v1/admin/ai-config/gemini-key', {
+      method: 'DELETE',
+    }),
   getOllamaModels: () => apiFetch<OllamaModelsResponse>('/v1/admin/ollama/models'),
   pullOllamaModelStream: (
     model: string,

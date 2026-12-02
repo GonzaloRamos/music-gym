@@ -65,6 +65,7 @@ class MemoryRepository:
         self.circuit_breakers: dict[str, dict[str, Any]] = {}
         self.rate_buckets: dict[str, dict[str, Any]] = {}
         self.runtime_cache: dict[tuple[UUID, str], tuple[dict[str, Any], datetime]] = {}
+        self.provider_secrets: dict[str, dict[str, Any]] = {}
         self.audit_log: list[dict[str, Any]] = []
         self.ai_runtime_config: dict[str, Any] = {
             "execution_mode": self._settings.ai_execution_mode,
@@ -1237,6 +1238,44 @@ class MemoryRepository:
         if self.ai_runtime_config.get("ollama_pull_lock_model") in (model, None):
             self.ai_runtime_config["ollama_pull_lock_model"] = None
             self.ai_runtime_config["ollama_pull_started_at"] = None
+
+    async def upsert_provider_secret(
+        self,
+        *,
+        provider: str,
+        ciphertext: str,
+        key_hint: str,
+        actor_user_id: UUID | None,
+    ) -> dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        rec = {
+            "provider": provider,
+            "ciphertext": ciphertext,
+            "key_hint": key_hint,
+            "updated_by": str(actor_user_id) if actor_user_id else None,
+            "updated_at": _iso(now),
+        }
+        self.provider_secrets[provider] = rec
+        return dict(rec)
+
+    async def get_provider_secret(self, provider: str) -> dict[str, Any] | None:
+        rec = self.provider_secrets.get(provider)
+        return dict(rec) if rec else None
+
+    async def delete_provider_secret(self, provider: str) -> bool:
+        return self.provider_secrets.pop(provider, None) is not None
+
+    async def reset_provider_circuit_breakers(self, provider_prefix: str) -> None:
+        prefix = f"{provider_prefix}:"
+        for mk, cb in self.circuit_breakers.items():
+            if mk.startswith(prefix):
+                cb["state"] = "closed"
+                cb["consecutive_failures"] = 0
+                cb["failed_calls_window"] = 0
+                cb["open_until"] = None
+                cb["half_open_probes"] = 0
+                cb["half_open_successes"] = 0
+                cb["updated_at"] = datetime.now(timezone.utc)
 
     async def list_model_endpoints(self) -> list[dict[str, Any]]:
         out = []

@@ -61,13 +61,20 @@ def format_ai_config_response(
     *,
     settings: Settings | None = None,
     ollama_reachable: bool = False,
+    gemini_configured: bool | None = None,
+    gemini_key_source: str | None = None,
+    gemini_key_hint: str | None = None,
+    gemini_key_updated_at: str | None = None,
 ) -> dict[str, Any]:
-    """Serialize runtime AI config strictly conforming to contracts/schemas/ai_config.v1.json."""
+    """Serialize runtime AI config with dynamic H12 Gemini vault status."""
     st = settings or get_settings()
-    gemini_configured = st.gemini_api_key_configured
+    is_gemini_configured = (
+        gemini_configured if gemini_configured is not None else st.gemini_api_key_configured
+    )
+    key_source = gemini_key_source or ("env" if is_gemini_configured else "none")
     chain, effective_level = compute_fallback_chain_and_level(
         cfg_row,
-        gemini_configured=gemini_configured,
+        gemini_configured=is_gemini_configured,
         ollama_reachable=ollama_reachable,
     )
     updated_at = cfg_row.get("updated_at")
@@ -90,7 +97,10 @@ def format_ai_config_response(
         "monthly_budget_usd": float(cfg_row.get("monthly_budget_usd", st.monthly_ai_budget_usd)),
         "daily_budget_usd": float(cfg_row.get("daily_budget_usd", st.daily_ai_budget_usd)),
         "effective_level": effective_level,
-        "gemini_api_key_configured": gemini_configured,
+        "gemini_api_key_configured": is_gemini_configured,
+        "gemini_key_source": key_source,
+        "gemini_key_hint": gemini_key_hint,
+        "gemini_key_updated_at": gemini_key_updated_at,
         "ollama_reachable": bool(ollama_reachable),
         "active_fallback_chain": chain,
         "updated_at": updated_iso,

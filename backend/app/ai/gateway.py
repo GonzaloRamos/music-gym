@@ -14,6 +14,7 @@ from app.ai.ollama_adapter import OllamaAdapter
 from app.core.config import Settings, get_settings
 from app.core.telemetry import telemetry
 from app.security.rate_limit import reserve_ai_budget
+from app.security.secret_vault import resolve_gemini_api_key
 
 
 @dataclass(slots=True)
@@ -132,6 +133,9 @@ class AIGateway:
             candidates.append(("ollama", active_ollama, "L1"))
 
         last_reason = "all_ai_providers_failed"
+        resolved_gemini_key: str | None = None
+        if any(p == "gemini" for p, _, _ in candidates):
+            resolved_gemini_key, _, _, _ = await resolve_gemini_api_key(self._repo, self._settings)
 
         for idx, (provider, model, tier_level) in enumerate(candidates):
             model_key = f"{provider}:{model}"
@@ -172,6 +176,7 @@ class AIGateway:
                             expect_json=expect_json,
                             temperature=temperature,
                             max_output_tokens=max_output_tokens,
+                            api_key=resolved_gemini_key or "",
                         )
                     else:
                         attempt_result = await self._ollama.generate(

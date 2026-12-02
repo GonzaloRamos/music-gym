@@ -25,10 +25,15 @@ import {
   Cpu,
   DollarSign,
   Download,
+  Eye,
+  EyeOff,
+  KeyRound,
   Lock,
+  PlugZap,
   RefreshCw,
   Shield,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import { apiClient, ApiError } from '../../api/client';
 import { CURATED_OLLAMA_MODELS, OFFLINE_AI_CONFIG } from '../../api/demoFallback';
@@ -41,6 +46,7 @@ import type {
   AiRuntimeConfig,
   AuditLogResponse,
   DegradationOverride,
+  GeminiKeyTestResponse,
   ModelEndpoint,
   OllamaModelsResponse,
   OllamaPullProgress,
@@ -81,6 +87,12 @@ export const AdminConsoleView: React.FC = () => {
   const [killReason, setKillReason] = useState<string>(
     config.kill_switch_reason ?? 'Mantenimiento preventivo o pausa temporal de IA'
   );
+
+  // Write-only Gemini API key vault state (NEVER persisted in browser storage)
+  const [geminiKeyInput, setGeminiKeyInput] = useState<string>('');
+  const [showGeminiKey, setShowGeminiKey] = useState<boolean>(false);
+  const [geminiKeyBusy, setGeminiKeyBusy] = useState<boolean>(false);
+  const [geminiTestResult, setGeminiTestResult] = useState<GeminiKeyTestResponse | null>(null);
 
   // Ollama SSE pull state
   const [pullingModel, setPullingModel] = useState<string | null>(null);
@@ -264,6 +276,99 @@ export const AdminConsoleView: React.FC = () => {
     );
   };
 
+  const handleSaveGeminiKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = geminiKeyInput.trim();
+    if (trimmed.length < 10) {
+      setBanner({ kind: 'warn', text: 'Ingresá una clave de API válida (mínimo 10 caracteres).' });
+      return;
+    }
+    setGeminiKeyBusy(true);
+    setBanner(null);
+    setGeminiTestResult(null);
+    try {
+      const res = await apiClient.setGeminiApiKey(trimmed);
+      // Immediately clear write-only input from React state
+      setGeminiKeyInput('');
+      setShowGeminiKey(false);
+      setConfig((prev) => ({
+        ...prev,
+        gemini_api_key_configured: res.configured,
+        gemini_key_source: res.source,
+        gemini_key_hint: res.key_hint,
+        gemini_key_updated_at: res.updated_at,
+      }));
+      setBanner({
+        kind: 'det',
+        text: `Clave cifrada guardada (${res.key_hint ?? '****'}). Ya está activa en el servidor sin reiniciar.`,
+      });
+      void loadAll();
+    } catch (err) {
+      setBanner({
+        kind: 'danger',
+        text: err instanceof Error ? err.message : 'No se pudo guardar la clave de API.',
+      });
+    } finally {
+      setGeminiKeyBusy(false);
+    }
+  };
+
+  const handleTestGeminiKey = async () => {
+    setGeminiKeyBusy(true);
+    setBanner(null);
+    setGeminiTestResult(null);
+    try {
+      const candidate = geminiKeyInput.trim();
+      const res = await apiClient.testGeminiApiKey(candidate || undefined);
+      setGeminiTestResult(res);
+    } catch (err) {
+      setGeminiTestResult({
+        ok: false,
+        model: config.gemini_primary_model,
+        latency_ms: 0,
+        http_status: err instanceof ApiError ? err.status : 0,
+        detail: err instanceof Error ? err.message : 'No se pudo conectar con Google Gemini.',
+        source: geminiKeyInput.trim() ? 'input' : config.gemini_key_source ?? 'none',
+      });
+    } finally {
+      setGeminiKeyBusy(false);
+    }
+  };
+
+  const handleRevokeGeminiKey = async () => {
+    setGeminiKeyBusy(true);
+    setBanner(null);
+    setGeminiTestResult(null);
+    try {
+      const res = await apiClient.deleteGeminiApiKey();
+      setConfig((prev) => ({
+        ...prev,
+        gemini_api_key_configured: res.configured,
+        gemini_key_source: res.source,
+        gemini_key_hint: res.key_hint,
+        gemini_key_updated_at: res.updated_at,
+      }));
+      setBanner({
+        kind: 'det',
+        text:
+          res.source === 'env'
+            ? 'Clave guardada revocada. El servidor usa la clave configurada por entorno.'
+            : 'Clave revocada. El sistema queda usando respaldo local Ollama.',
+      });
+      void loadAll();
+    } catch (err) {
+      setBanner({
+        kind: 'danger',
+        text: err instanceof Error ? err.message : 'No se pudo revocar la clave.',
+      });
+    } finally {
+      setGeminiKeyBusy(false);
+    }
+  };
+
+  const geminiKeySource =
+    config.gemini_key_source ?? (config.gemini_api_key_configured ? 'env' : 'none');
+
   return (
     <div className="stack" data-testid="admin-console">
       {/* Header & Live Effective State */}
@@ -402,6 +507,129 @@ export const AdminConsoleView: React.FC = () => {
               </React.Fragment>
             ))}
           </div>
+        </div>
+
+        {/* Write-Only Encrypted Gemini API Key Vault */}
+        <div
+          className="stack"
+          data-testid="gemini-key-vault"
+          style={{
+            padding: '0.9rem 1rem',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--surface-elevated)',
+            border: '1px solid var(--line)',
+            gap: '0.65rem',
+          }}
+        >
+          <div className="row-between">
+            <strong className="row" style={{ gap: '0.45rem', color: 'var(--petrol)' }}>
+              <KeyRound size={17} aria-hidden="true" />
+              Clave de API de Google Gemini
+            </strong>
+            <span
+              className={`badge ${
+                geminiKeySource === 'ui_encrypted'
+                  ? 'badge-det'
+                  : geminiKeySource === 'env'
+                    ? 'badge-blue'
+                    : 'badge-amber'
+              }`}
+              data-testid="gemini-key-status-pill"
+            >
+              {geminiKeySource === 'ui_encrypted'
+                ? `Clave cifrada guardada (${config.gemini_key_hint ?? '****'})`
+                : geminiKeySource === 'env'
+                  ? 'Configurada por entorno del servidor'
+                  : 'Sin clave configurada (respaldo Ollama local)'}
+            </span>
+          </div>
+
+          <form onSubmit={(e) => void handleSaveGeminiKey(e)} className="row" style={{ alignItems: 'flex-end' }}>
+            <div className="field" style={{ flex: '1 1 280px' }}>
+              <label htmlFor="adm-gemini-key-input">Nueva clave de API (solo escritura)</label>
+              <div className="password-input-wrap">
+                <input
+                  id="adm-gemini-key-input"
+                  data-testid="gemini-key-input"
+                  type={showGeminiKey ? 'text' : 'password'}
+                  className="input mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Pegá tu clave de Google AI Studio…"
+                  value={geminiKeyInput}
+                  onChange={(e) => setGeminiKeyInput(e.target.value)}
+                  style={{ width: '100%', paddingRight: '3rem' }}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  aria-label={showGeminiKey ? 'Ocultar clave' : 'Mostrar clave'}
+                  onClick={() => setShowGeminiKey((v) => !v)}
+                >
+                  {showGeminiKey ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="row" style={{ gap: '0.45rem' }}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={geminiKeyBusy || geminiKeyInput.trim().length < 10}
+                data-testid="gemini-key-save-btn"
+              >
+                <Lock size={15} aria-hidden="true" />
+                Guardar clave
+              </button>
+
+              <button
+                type="button"
+                className="btn"
+                disabled={geminiKeyBusy || (!geminiKeyInput.trim() && geminiKeySource === 'none')}
+                data-testid="gemini-key-test-btn"
+                onClick={() => void handleTestGeminiKey()}
+              >
+                <PlugZap size={15} aria-hidden="true" />
+                Probar conexión
+              </button>
+
+              {geminiKeySource === 'ui_encrypted' && (
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={geminiKeyBusy}
+                  data-testid="gemini-key-revoke-btn"
+                  onClick={() => void handleRevokeGeminiKey()}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                  Revocar clave
+                </button>
+              )}
+            </div>
+          </form>
+
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>
+            Se cifra con AES-256-GCM en el servidor, nunca se vuelve a mostrar ni se guarda en el navegador, y entra en vigor sin reiniciar.
+          </p>
+
+          {geminiTestResult && (
+            <div
+              className={`callout ${geminiTestResult.ok ? 'det' : 'danger'}`}
+              role="status"
+              data-testid="gemini-key-test-result"
+            >
+              <div className="row-between">
+                <strong>
+                  {geminiTestResult.ok ? 'Conexión con Google Gemini verificada ✓' : 'Error al conectar con Google Gemini'}
+                </strong>
+                <span className="mono" style={{ fontSize: '0.8rem' }}>
+                  {geminiTestResult.model} · {geminiTestResult.latency_ms} ms
+                  {geminiTestResult.http_status > 0 ? ` · HTTP ${geminiTestResult.http_status}` : ''}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.84rem', marginTop: '0.2rem' }}>{geminiTestResult.detail}</div>
+            </div>
+          )}
         </div>
       </section>
 

@@ -436,10 +436,29 @@ export interface AiRuntimeConfig {
   daily_budget_usd: number;
   effective_level: DegradationLevel;
   gemini_api_key_configured: boolean;
+  gemini_key_source?: 'ui_encrypted' | 'env' | 'none';
+  gemini_key_hint?: string | null;
+  gemini_key_updated_at?: string | null;
   ollama_reachable: boolean;
   active_fallback_chain: string[];
   updated_at: string;
   updated_by: string;
+}
+
+export interface GeminiKeyStatusResponse {
+  configured: boolean;
+  source: 'ui_encrypted' | 'env' | 'none';
+  key_hint: string | null;
+  updated_at: string | null;
+}
+
+export interface GeminiKeyTestResponse {
+  ok: boolean;
+  model: string;
+  latency_ms: number;
+  http_status: number;
+  detail: string;
+  source: string;
 }
 
 export interface OllamaPullProgress {

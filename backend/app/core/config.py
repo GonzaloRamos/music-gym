@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     # Authentication (local Stage 0 JWT or future OIDC)
     auth_mode: Literal["local", "oidc", "cognito"] = Field(default="local")
     jwt_secret: SecretStr = Field(default=SecretStr("change-me-in-prod"))
+    app_secrets_key: SecretStr = Field(default=SecretStr(""))
     jwt_algorithm: str = Field(default="HS256")
     jwt_expires_seconds: int = Field(default=86400, ge=300, le=604800)
 
@@ -100,6 +101,9 @@ class Settings(BaseSettings):
 
     def get_jwt_secret(self) -> str:
         return self.jwt_secret.get_secret_value()
+
+    def get_app_secrets_key(self) -> str:
+        return self.app_secrets_key.get_secret_value().strip()
 
     def get_gemini_api_key(self) -> str:
         return self.gemini_api_key.get_secret_value().strip()

@@ -1794,6 +1794,86 @@ class PostgresRepository:
                 {"m": model},
             )
 
+    # ------------------------------------------------------------------
+    # H12 ENCRYPTED AI PROVIDER SECRETS (WRITE-ONLY VAULT)
+    # ------------------------------------------------------------------
+    async def upsert_provider_secret(
+        self,
+        *,
+        provider: str,
+        ciphertext: str,
+        key_hint: str,
+        actor_user_id: UUID | None,
+    ) -> dict[str, Any]:
+        async with self._db.platform_session() as s:
+            res = await s.execute(
+                text(
+                    """
+                    INSERT INTO ai_provider_secret (provider, ciphertext, key_hint, updated_by, updated_at)
+                    VALUES (:prov, :ct, :hint, :uid, now())
+                    ON CONFLICT (provider) DO UPDATE SET
+                        ciphertext = EXCLUDED.ciphertext,
+                        key_hint = EXCLUDED.key_hint,
+                        updated_by = EXCLUDED.updated_by,
+                        updated_at = now()
+                    RETURNING provider, ciphertext, key_hint, updated_at
+                    """
+                ),
+                {
+                    "prov": provider,
+                    "ct": ciphertext,
+                    "hint": key_hint,
+                    "uid": str(actor_user_id) if actor_user_id else None,
+                },
+            )
+            r = res.mappings().one()
+            return {
+                "provider": r["provider"],
+                "ciphertext": r["ciphertext"],
+                "key_hint": r["key_hint"],
+                "updated_at": _iso(r["updated_at"]),
+            }
+
+    async def get_provider_secret(self, provider: str) -> dict[str, Any] | None:
+        async with self._db.platform_session() as s:
+            res = await s.execute(
+                text(
+                    "SELECT provider, ciphertext, key_hint, updated_at FROM ai_provider_secret WHERE provider = :prov LIMIT 1"
+                ),
+                {"prov": provider},
+            )
+            r = res.mappings().first()
+            if not r:
+                return None
+            return {
+                "provider": r["provider"],
+                "ciphertext": r["ciphertext"],
+                "key_hint": r["key_hint"],
+                "updated_at": _iso(r["updated_at"]),
+            }
+
+    async def delete_provider_secret(self, provider: str) -> bool:
+        async with self._db.platform_session() as s:
+            res = await s.execute(
+                text("DELETE FROM ai_provider_secret WHERE provider = :prov RETURNING provider"),
+                {"prov": provider},
+            )
+            return res.scalar() is not None
+
+    async def reset_provider_circuit_breakers(self, provider_prefix: str) -> None:
+        async with self._db.platform_session() as s:
+            await s.execute(
+                text(
+                    """
+                    UPDATE circuit_breaker_state
+                    SET state = 'closed', consecutive_failures = 0, failed_calls_window = 0,
+                        open_until = NULL, half_open_probes = 0, half_open_successes = 0, updated_at = now()
+                    WHERE model_key LIKE :pref
+                    """
+                ),
+                {"pref": f"{provider_prefix}:%"},
+            )
+
     async def list_model_endpoints(self) -> list[dict[str, Any]]:
         async with self._db.platform_session() as s:
             rows = (

@@ -15,6 +15,7 @@ from app.deps import get_admin_user, get_current_user, get_ollama_manager, get_r
 from app.engine_bridge import ENGINE_VERSION
 from app.schemas import LoginRequest, RegisterRequest
 from app.security.auth import AuthContext, create_access_token
+from app.security.secret_vault import resolve_gemini_api_key
 
 router = APIRouter()
 
@@ -44,9 +45,10 @@ async def readyz(
         )
     cfg = await repo.get_ai_runtime_config()
     ollama_ok = await ollama_mgr.is_reachable()
+    gem_key, _, _, _ = await resolve_gemini_api_key(repo, settings)
     _, level = compute_fallback_chain_and_level(
         cfg,
-        gemini_configured=settings.gemini_api_key_configured,
+        gemini_configured=bool(gem_key),
         ollama_reachable=ollama_ok,
     )
     status_val = "ready" if level != "L2" else "degraded"

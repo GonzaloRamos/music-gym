@@ -60,6 +60,20 @@ async def run_seed(settings: Settings | None = None) -> dict[str, int]:
             # 1. Apply full schema + RLS policies + grants idempotently
             await cur.execute(schema_sql)
 
+            # 1b. H12 Encrypted Write-Only AI Provider Secret Vault table (idempotent)
+            await cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS ai_provider_secret (
+                    provider    TEXT PRIMARY KEY,
+                    ciphertext  TEXT NOT NULL,
+                    key_hint    TEXT NOT NULL,
+                    updated_by  UUID REFERENCES app_user(id) ON DELETE SET NULL,
+                    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+                );
+                GRANT SELECT, INSERT, UPDATE, DELETE ON ai_provider_secret TO mgym_app;
+                """
+            )
+
             # 2. Seed 3 Tenants
             for t in DEMO_TENANTS:
                 await cur.execute(
