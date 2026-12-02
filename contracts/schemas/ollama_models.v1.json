@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musicgym.app/schemas/ollama_models.v1.json",
+  "title": "Music Gym Dynamic Ollama Model Manager Contract (ollama_models.v1 — H7)",
+  "description": "Merged view of locally installed Ollama tags and curated low-resource models for CPU-only Stage 0 hosts (default: qwen2.5:1.5b).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ollama_reachable",
+    "ollama_base_url",
+    "active_model",
+    "pull_in_progress",
+    "models"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["ollama_models.v1"]
+    },
+    "ollama_reachable": {
+      "type": "boolean"
+    },
+    "ollama_base_url": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "active_model": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+(:[a-z0-9._-]+)?$",
+      "maxLength": 64
+    },
+    "pull_in_progress": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["model", "status", "completed_bytes", "total_bytes", "pct"],
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^[a-z0-9._-]+(:[a-z0-9._-]+)?$"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "completed_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "installed",
+          "active",
+          "curated",
+          "recommended",
+          "size_gb",
+          "ram_required_gb",
+          "ram_badge",
+          "fits_host_ram",
+          "description",
+          "digest",
+          "modified_at"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9._-]+(:[a-z0-9._-]+)?$",
+            "maxLength": 64
+          },
+          "installed": { "type": "boolean" },
+          "active": { "type": "boolean" },
+          "curated": { "type": "boolean" },
+          "recommended": { "type": "boolean" },
+          "size_gb": { "type": "number", "minimum": 0 },
+          "ram_required_gb": { "type": "number", "minimum": 0 },
+          "ram_badge": {
+            "type": "string",
+            "enum": ["ultra-light", "light", "medium", "heavy"]
+          },
+          "fits_host_ram": { "type": "boolean" },
+          "description": { "type": "string", "maxLength": 200 },
+          "digest": { "type": ["string", "null"], "maxLength": 128 },
+          "modified_at": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

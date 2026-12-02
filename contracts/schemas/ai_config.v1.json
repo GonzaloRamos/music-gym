@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musicgym.app/schemas/ai_config.v1.json",
+  "title": "Music Gym Runtime AI Configuration Contract (ai_config.v1 — ADR-16)",
+  "description": "Runtime configuration toggled in Admin Console to switch between Full-Local (Ollama SLM -> Deterministic L2, zero cloud egress) and Hybrid Gemini (Gemini Primary -> Gemini Fallback -> Local Ollama SLM -> Deterministic L2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "execution_mode",
+    "active_ollama_model",
+    "gemini_primary_model",
+    "gemini_fallback_model",
+    "kill_switch_active",
+    "kill_switch_reason",
+    "degradation_override",
+    "monthly_budget_usd",
+    "daily_budget_usd",
+    "effective_level",
+    "gemini_api_key_configured",
+    "ollama_reachable",
+    "active_fallback_chain",
+    "updated_at",
+    "updated_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["ai_config.v1"]
+    },
+    "execution_mode": {
+      "type": "string",
+      "enum": ["full_local", "hybrid_gemini"],
+      "description": "full_local: Ollama SLM only (zero external egress) -> L2. hybrid_gemini: Gemini primary -> Gemini fallback -> Ollama SLM -> L2."
+    },
+    "active_ollama_model": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+(:[a-z0-9._-]+)?$",
+      "maxLength": 64,
+      "description": "Active local Ollama tag (default: qwen2.5:1.5b)."
+    },
+    "gemini_primary_model": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+$",
+      "maxLength": 64,
+      "description": "Primary Google Gemini model (default: gemini-2.5-flash)."
+    },
+    "gemini_fallback_model": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+$",
+      "maxLength": 64,
+      "description": "Secondary Google Gemini model for L1 mode (default: gemini-2.5-flash-lite)."
+    },
+    "kill_switch_active": {
+      "type": "boolean"
+    },
+    "kill_switch_reason": {
+      "type": ["string", "null"],
+      "maxLength": 240
+    },
+    "degradation_override": {
+      "type": "string",
+      "enum": ["auto", "L0", "L1", "L2"],
+      "description": "Normal operation uses 'auto'. Admin may force L1 or L2 to demonstrate resilience live."
+    },
+    "monthly_budget_usd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "daily_budget_usd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "effective_level": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2"]
+    },
+    "gemini_api_key_configured": {
+      "type": "boolean",
+      "description": "Boolean indicator only; raw API keys are NEVER returned."
+    },
+    "ollama_reachable": {
+      "type": "boolean"
+    },
+    "active_fallback_chain": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "string"
+      }
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_by": {
+      "type": "string",
+      "maxLength": 120
+    }
+  }
+}

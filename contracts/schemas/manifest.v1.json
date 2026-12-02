@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musicgym.app/schemas/manifest.v1.json",
+  "title": "Music Gym Deterministic Execution Manifest (manifest.v1)",
+  "description": "JSONB projection emitted alongside canonical MEI 5.1 XML by music_engine. Shared by PostgreSQL persistence, FastAPI solver, Web Audio AudioWorklet synth/metronome, and TypeScript real-time Verovio cursor tracker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "engine_version",
+    "content_hash",
+    "routine_title",
+    "key",
+    "instrument",
+    "total_duration_s",
+    "phase_breakdown",
+    "rounds"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["manifest.v1"]
+    },
+    "engine_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "routine_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "key": {
+      "type": "string",
+      "enum": ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+    },
+    "instrument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "tuning_name", "open_midi", "scale_mm", "frets"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["guitar_6", "bass_4"]
+        },
+        "tuning_name": {
+          "type": "string",
+          "enum": ["E_standard", "Eb_standard", "D_standard", "drop_D", "bass_4_standard"]
+        },
+        "open_midi": {
+          "type": "array",
+          "description": "MIDI pitch per string ordered lowest-to-highest (e.g. [40,45,50,55,59,64] for E standard guitar).",
+          "minItems": 4,
+          "maxItems": 7,
+          "items": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 84
+          }
+        },
+        "scale_mm": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 950
+        },
+        "frets": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 24
+        }
+      }
+    },
+    "total_duration_s": {
+      "type": "number",
+      "minimum": 1
+    },
+    "phase_breakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warmup_s",
+        "core_s",
+        "cooldown_s",
+        "warmup_pct",
+        "core_pct",
+        "cooldown_pct"
+      ],
+      "properties": {
+        "warmup_s": { "type": "number", "minimum": 0 },
+        "core_s": { "type": "number", "minimum": 0 },
+        "cooldown_s": { "type": "number", "minimum": 0 },
+        "warmup_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "core_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "cooldown_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 14,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "round_id",
+          "slot",
+          "phase",
+          "label",
+          "technique",
+          "exercise_id",
+          "template_ref",
+          "license",
+          "subdiv",
+          "meter_count",
+          "meter_unit",
+          "beats_per_pass",
+          "locked",
+          "high_intensity",
+          "primary_hand",
+          "start_s",
+          "duration_s",
+          "harmony_chords",
+          "passes",
+          "notes"
+        ],
+        "properties": {
+          "round_id": {
+            "type": "string",
+            "pattern": "^r[0-9]{2}$"
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14
+          },
+          "phase": {
+            "type": "string",
+            "enum": ["warmup", "core", "cooldown"]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "technique": {
+            "type": "string",
+            "enum": [
+              "alt_picking",
+              "subdiv_switch",
+              "scales_3nps",
+              "intervals",
+              "chromatic",
+              "string_skipping",
+              "sweep",
+              "legato",
+              "chord_arpeggio",
+              "bass_fundamentals"
+            ]
+          },
+          "exercise_id": {
+            "type": "string",
+            "pattern": "^r[0-9]{2}-[a-z0-9]+$"
+          },
+          "template_ref": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+@[0-9]+$"
+          },
+          "license": {
+            "type": "string",
+            "enum": ["original", "public_domain", "licensed"]
+          },
+          "subdiv": {
+            "type": "integer",
+            "enum": [2, 3, 4, 6]
+          },
+          "meter_count": {
+            "type": "integer",
+            "enum": [2, 3, 4, 6]
+          },
+          "meter_unit": {
+            "type": "integer",
+            "enum": [2, 4, 8]
+          },
+          "beats_per_pass": {
+            "type": "number",
+            "minimum": 1
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "high_intensity": {
+            "type": "boolean"
+          },
+          "primary_hand": {
+            "type": "string",
+            "enum": ["left", "right", "both"]
+          },
+          "start_s": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 1
+          },
+          "harmony_chords": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["degree", "symbol", "midi_notes"],
+              "properties": {
+                "degree": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "symbol": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "midi_notes": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 6,
+                  "items": { "type": "integer", "minimum": 24, "maximum": 96 }
+                }
+              }
+            }
+          },
+          "passes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pass_index",
+                "stage_id",
+                "stage_label",
+                "stage_ratio",
+                "bpm",
+                "nps",
+                "t0_s",
+                "t1_s",
+                "piece_t0_s",
+                "piece_t1_s",
+                "beats"
+              ],
+              "properties": {
+                "pass_index": { "type": "integer", "minimum": 0 },
+                "stage_id": { "type": "string", "pattern": "^r[0-9]{2}-t[0-9]+$" },
+                "stage_label": {
+                  "type": "string",
+                  "enum": ["Lento", "A tempo", "Rápido", "Continuo"]
+                },
+                "stage_ratio": { "type": "number", "minimum": 0.3, "maximum": 1.05 },
+                "bpm": { "type": "integer", "minimum": 30, "maximum": 300 },
+                "nps": { "type": "number", "minimum": 0.5, "maximum": 20.0 },
+                "t0_s": { "type": "number", "minimum": 0 },
+                "t1_s": { "type": "number", "minimum": 0 },
+                "piece_t0_s": { "type": "number", "minimum": 0 },
+                "piece_t1_s": { "type": "number", "minimum": 0 },
+                "beats": { "type": "number", "minimum": 1 }
+              }
+            }
+          },
+          "notes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "note_id",
+                "tab_note_id",
+                "qstamp",
+                "qdur",
+                "midi",
+                "course",
+                "fret",
+                "finger",
+                "artic",
+                "measure_n"
+              ],
+              "properties": {
+                "note_id": { "type": "string", "minLength": 3, "maxLength": 48 },
+                "tab_note_id": { "type": "string", "minLength": 4, "maxLength": 48 },
+                "qstamp": { "type": "number", "minimum": 0 },
+                "qdur": { "type": "number", "exclusiveMinimum": 0 },
+                "midi": { "type": "integer", "minimum": 20, "maximum": 108 },
+                "course": {
+                  "type": "integer",
+                  "description": "MEI string course: 1 = highest-pitched string, N = lowest-pitched string.",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "fret": { "type": "integer", "minimum": 0, "maximum": 24 },
+                "finger": { "type": "integer", "minimum": 0, "maximum": 4 },
+                "artic": {
+                  "type": "string",
+                  "enum": ["dnbow", "upbow", "hammer", "pull", "none"]
+                },
+                "measure_n": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

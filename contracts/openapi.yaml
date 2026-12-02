@@ -1,0 +1,1546 @@
+openapi: 3.1.0
+info:
+  title: Music Gym API
+  version: 1.0.0
+  summary: Plataforma de entrenamiento musical técnico con motor determinístico MEI 5.1 e IA híbrida/local acotada (UTN FRBA Entrega 2).
+  description: |
+    Regla de oro (ADR-01/02): ningún número que llega al atril (BPM, segundos, compases, notas, trastes) sale de un modelo estadístico.
+    - Errores estandarizados en RFC 9457 (`application/problem+json`).
+    - Toda falla de IA resuelta con plantilla L2 devuelve 2xx con `degraded: true`.
+    - Aislamiento multi-tenant garantizado por PostgreSQL RLS (`FORCE` + rol `mgym_app` `NOBYPASSRLS`): accesos cross-tenant devuelven `404`.
+    - Runtime AI Switch (ADR-16): `full_local` (Ollama SLM -> L2, cero egreso) vs `hybrid_gemini` (Gemini primary -> Gemini fallback -> Ollama SLM -> L2).
+servers:
+  - url: http://localhost:8080
+    description: Stage 0 local Docker Compose (Caddy reverse proxy)
+  - url: http://localhost:8000
+    description: Direct FastAPI development server
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Profile
+  - name: Catalog
+  - name: Routines
+  - name: Jobs
+  - name: Sessions
+  - name: Theory
+  - name: Teachers
+  - name: Admin
+
+security:
+  - BearerAuth: []
+
+paths:
+  /healthz:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: API process is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  version: { type: string }
+
+  /readyz:
+    get:
+      tags: [Health]
+      summary: Readiness probe (checks PostgreSQL, engine, Ollama reachability)
+      security: []
+      responses:
+        "200":
+          description: Service ready to handle traffic
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db, engine_version, ai_execution_mode, ollama_reachable, effective_level]
+                properties:
+                  status: { type: string, enum: [ready, degraded] }
+                  db: { type: string, enum: [ok, error] }
+                  engine_version: { type: string }
+                  ai_execution_mode: { type: string, enum: [full_local, hybrid_gemini] }
+                  ollama_reachable: { type: boolean }
+                  effective_level: { type: string, enum: [L0, L1, L2] }
+        "503":
+          $ref: "#/components/responses/ProblemError"
+
+  # ---------------------------------------------------------------------------
+  # AUTH (Pluggable AuthPort: Local Dev JWT + Seeded Personas | Cognito OIDC)
+  # ---------------------------------------------------------------------------
+  /v1/auth/personas:
+    get:
+      tags: [Auth]
+      summary: List seeded demo personas (available only when AUTH_MODE=local)
+      security: []
+      responses:
+        "200":
+          description: Demo personas for multi-tenant evaluation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_mode, personas]
+                properties:
+                  auth_mode: { type: string, enum: [local, cognito] }
+                  personas:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DemoPersona"
+
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user and return signed JWT (AUTH_MODE=local)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, description: "Optional in local demo quick-switch; required when password auth is enabled." }
+      responses:
+        "200":
+          description: Authenticated session token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in, user]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+                  expires_in: { type: integer }
+                  user:
+                    $ref: "#/components/schemas/AuthUser"
+        "401":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Return current authenticated user, tenant, role, and AI quota status
+      responses:
+        "200":
+          description: Authenticated context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          $ref: "#/components/responses/ProblemError"
+
+  # ---------------------------------------------------------------------------
+  # PROFILE & RAMP CALIBRATION
+  # ---------------------------------------------------------------------------
+  /v1/profile/technical:
+    get:
+      tags: [Profile]
+      summary: Get user's technical profile (clean NPS per technique, span, tuning, pain state)
+      responses:
+        "200":
+          description: Technical profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicalProfile"
+    put:
+      tags: [Profile]
+      summary: Update technical profile (tuning, level, minutes/day, note naming, pain sharing consent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnicalProfileUpdate"
+      responses:
+        "200":
+          description: Updated technical profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicalProfile"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/profile/calibration:
+    post:
+      tags: [Profile]
+      summary: Commit ramp calibration result (+4 BPM / 8 bars cutoff -> clean NPS)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [technique, cutoff_bpm, subdiv]
+              properties:
+                technique: { $ref: "#/components/schemas/Technique" }
+                cutoff_bpm: { type: integer, minimum: 34, maximum: 300 }
+                subdiv: { type: integer, enum: [2, 3, 4, 6] }
+      responses:
+        "200":
+          description: Clean NPS computed deterministically from previous clean step (cutoff_bpm - 4)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [technique, clean_bpm, clean_nps, message]
+                properties:
+                  technique: { $ref: "#/components/schemas/Technique" }
+                  clean_bpm: { type: integer }
+                  clean_nps: { type: number }
+                  message: { type: string }
+
+  # ---------------------------------------------------------------------------
+  # CATALOG & HYBRID SEARCH (F5)
+  # ---------------------------------------------------------------------------
+  /v1/catalog/exercises:
+    get:
+      tags: [Catalog]
+      summary: List catalog exercises visible to the current tenant (global + tenant private)
+      parameters:
+        - name: instrument
+          in: query
+          schema: { type: string, enum: [guitar_6, bass_4] }
+        - name: technique
+          in: query
+          schema: { $ref: "#/components/schemas/Technique" }
+        - name: phase
+          in: query
+          schema: { type: string, enum: [warmup, core, cooldown] }
+        - name: level
+          in: query
+          schema: { type: string, enum: [beginner, intermediate, advanced] }
+      responses:
+        "200":
+          description: Filtered exercise catalog
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ExerciseItem" }
+                  total: { type: integer }
+
+  /v1/catalog:search:
+    post:
+      tags: [Catalog]
+      summary: Hybrid semantic + full-text catalog search (F5, sync <=1.5s, PG full-text fallback)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string, minLength: 1, maxLength: 200 }
+                instrument: { type: string, enum: [guitar_6, bass_4] }
+                level: { type: string, enum: [beginner, intermediate, advanced] }
+                limit: { type: integer, minimum: 1, maximum: 60, default: 20 }
+      responses:
+        "200":
+          description: Ranked catalog candidates filtered by SQL RLS
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, items]
+                properties:
+                  mode: { type: string, enum: [hybrid_pgvector, fulltext_fallback] }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ExerciseItem" }
+
+  # ---------------------------------------------------------------------------
+  # ROUTINES, MEI SCORE, DETERMINISTIC REMIX & AI GENERATION (F1, F2)
+  # ---------------------------------------------------------------------------
+  /v1/routines:
+    get:
+      tags: [Routines]
+      summary: List routines belonging to current tenant (including seeded 8-routine catalog presets)
+      responses:
+        "200":
+          description: Tenant routine list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/RoutineSummary" }
+    post:
+      tags: [Routines]
+      summary: Create or fork a routine manually (deterministic I1-I15 validation)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoutineCreateRequest"
+      responses:
+        "201":
+          description: Routine created with resolved MEI piece & manifest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/routines/{routine_id}:
+    get:
+      tags: [Routines]
+      summary: Get resolved routine DSL, version metadata, and manifest.v1 (404 if cross-tenant)
+      parameters:
+        - name: routine_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Resolved routine detail
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/routines/{routine_id}/score:
+    get:
+      tags: [Routines]
+      summary: Fetch canonical MEI 5.1 XML piece for Verovio rendering (immutable ETag = content_hash)
+      parameters:
+        - name: routine_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Canonical MEI 5.1 XML document
+          headers:
+            ETag:
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, example: "private, max-age=31536000, immutable" }
+          content:
+            application/mei+xml:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/routines/{routine_id}:remix:
+    post:
+      tags: [Routines]
+      summary: Synchronous deterministic remix (rescale, transpose, swap, tempo profile, tuning, lock, fork)
+      parameters:
+        - name: routine_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemixRequest"
+      responses:
+        "200":
+          description: Preview or committed remixed routine validated against I1-I15
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, violations, coverage_debt, routine]
+                properties:
+                  valid: { type: boolean }
+                  violations:
+                    type: array
+                    items: { $ref: "#/components/schemas/InvariantViolation" }
+                  coverage_debt:
+                    type: array
+                    items: { type: string }
+                  routine: { $ref: "#/components/schemas/RoutineDetail" }
+        "404":
+          $ref: "#/components/responses/ProblemError"
+        "412":
+          $ref: "#/components/responses/ProblemError"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/routines:generate:
+    post:
+      tags: [Routines]
+      summary: Generate personalized routine via AI Planner (F1) or L2 Template (async 202 + SSE)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt, instrument, tuning]
+              properties:
+                prompt: { type: string, minLength: 3, maxLength: 600 }
+                instrument: { type: string, enum: [guitar_6, bass_4], default: guitar_6 }
+                tuning: { type: string, enum: [E_standard, Eb_standard, D_standard, drop_D, bass_4_standard], default: E_standard }
+                strategy: { type: string, enum: [auto, template], default: auto }
+                locale: { type: string, enum: [es-AR, pt-BR, en], default: es-AR }
+      responses:
+        "201":
+          description: Immediate response on tenant-scoped intent cache hit or strategy=template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "202":
+          description: AI job queued (worker runs outside sync request path)
+          headers:
+            Location:
+              schema: { type: string, example: "/v1/jobs/550e8400-e29b-41d4-a716-446655440000" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAccepted"
+        "403":
+          $ref: "#/components/responses/ProblemError"
+        "409":
+          $ref: "#/components/responses/ProblemError"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/routines/{routine_id}:propose-edit:
+    post:
+      tags: [Routines]
+      summary: Propose natural-language diff edit (F2, async 202 — never commits autonomously, ADR-04)
+      parameters:
+        - name: routine_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                prompt: { type: string, minLength: 3, maxLength: 600 }
+                locale: { type: string, enum: [es-AR, pt-BR, en], default: es-AR }
+      responses:
+        "202":
+          description: Edit proposal job queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAccepted"
+        "403":
+          $ref: "#/components/responses/ProblemError"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/routines/{routine_id}/versions:
+    post:
+      tags: [Routines]
+      summary: Commit human-approved diff (full or partial selection) as new immutable routine version
+      parameters:
+        - name: routine_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accepted_ops, source]
+              properties:
+                job_id: { type: ["string", "null"], format: uuid }
+                source: { type: string, enum: [ai, manual, template, import] }
+                rationale: { type: ["string", "null"], maxLength: 280 }
+                accepted_ops:
+                  type: array
+                  items: { type: object }
+      responses:
+        "201":
+          description: New routine version committed and MEI regenerated
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDetail"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+        "412":
+          $ref: "#/components/responses/ProblemError"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  # ---------------------------------------------------------------------------
+  # ASYNC JOBS & SSE STREAMING
+  # ---------------------------------------------------------------------------
+  /v1/jobs/{job_id}:
+    get:
+      tags: [Jobs]
+      summary: Poll AI job status & result (fallback when SSE unavailable)
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current job state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStatus"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/jobs/{job_id}:cancel:
+    post:
+      tags: [Jobs]
+      summary: Cancel queued/running AI job (does not deduct user quota)
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Job cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStatus"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/jobs/{job_id}/sse-ticket:
+    post:
+      tags: [Jobs]
+      summary: Issue short-lived single-use SSE ticket (prevents JWT leakage in URLs)
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Single-use ticket valid for 60s
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket, expires_in]
+                properties:
+                  ticket: { type: string }
+                  expires_in: { type: integer }
+
+  /v1/jobs/{job_id}/events:
+    get:
+      tags: [Jobs]
+      summary: SSE progress stream (15s heartbeat, supports Authorization header via fetch-streaming OR single-use ticket)
+      security:
+        - BearerAuth: []
+        - SseTicket: []
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: ticket
+          in: query
+          required: false
+          schema: { type: string }
+        - $ref: "#/components/parameters/LastEventId"
+      responses:
+        "200":
+          description: Server-Sent Events stream (`progress`, `completed`, `degraded`, `error`)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  # ---------------------------------------------------------------------------
+  # PRACTICE SESSIONS, OFFLINE OUTBOX SYNC & PROGRESS
+  # ---------------------------------------------------------------------------
+  /v1/sessions/{session_id}:
+    put:
+      tags: [Sessions]
+      summary: Start or upsert practice session (client-generated UUIDv7, offline-safe)
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routine_version_id, started_at]
+              properties:
+                routine_version_id: { type: string, format: uuid }
+                started_at: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Session registered/idempotent replay
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionSummary"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/sessions/{session_id}/rounds/{slot}/results:
+    post:
+      tags: [Sessions]
+      summary: Record round self-assessment/metrics and return deterministic BPM progression
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: slot
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 14 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_result_id, routine_version_id, technique, bpm_target, bpm_reached]
+              properties:
+                client_result_id: { type: string, format: uuid }
+                routine_version_id: { type: string, format: uuid }
+                technique: { $ref: "#/components/schemas/Technique" }
+                self_rating: { type: ["string", "null"], enum: [null, clean, almost, dirty] }
+                accuracy_score: { type: ["number", "null"], minimum: 0, maximum: 1 }
+                slow_stage_score: { type: ["number", "null"], minimum: 0, maximum: 1 }
+                timing_dev_ms_p95: { type: ["number", "null"], minimum: 0 }
+                bpm_target: { type: integer, minimum: 30, maximum: 300 }
+                bpm_reached: { type: integer, minimum: 30, maximum: 300 }
+      responses:
+        "201":
+          description: Round result persisted with deterministic progression update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoundResultResponse"
+        "200":
+          description: "Idempotent replay (`duplicate: true`)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoundResultResponse"
+        "409":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/sessions/{session_id}:complete:
+    post:
+      tags: [Sessions]
+      summary: Complete practice session, apply Ley 25.326 pain guardrail, and generate grounded F3 coaching
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [completed_at]
+              properties:
+                completed_at: { type: string, format: date-time }
+                pain_semaphore: { type: string, enum: [green, amber, red], default: green }
+                pain_score_consented: { type: ["integer", "null"], minimum: 0, maximum: 10 }
+                pain_body_area: { type: ["string", "null"], maxLength: 40 }
+                sync_pain_consent: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Session completed with deterministic summary & grounded F3 coaching (<=3 lines)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id, pain_semaphore, pain_restricted, progression_frozen, medical_advisory, coaching_text, coaching_source, degraded]
+                properties:
+                  session_id: { type: string, format: uuid }
+                  pain_semaphore: { type: string, enum: [green, amber, red] }
+                  pain_restricted: { type: boolean }
+                  progression_frozen: { type: boolean }
+                  medical_advisory: { type: boolean }
+                  coaching_text: { type: string }
+                  coaching_source: { type: string, enum: [ai, template] }
+                  degraded: { type: boolean }
+                  next_step_hint: { type: string }
+
+  /v1/progress/summary:
+    get:
+      tags: [Sessions]
+      summary: User progress dashboard (clean notas/s curves, weekly consistency, coverage gaps)
+      responses:
+        "200":
+          description: Progress analytics
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [weekly_sessions_completed, weekly_goal, wildcard_available, consistency_weeks, clean_nps_by_technique, history, missing_families]
+                properties:
+                  weekly_sessions_completed: { type: integer }
+                  weekly_goal: { type: integer }
+                  wildcard_available: { type: boolean }
+                  consistency_weeks: { type: integer }
+                  clean_nps_by_technique:
+                    type: object
+                    additionalProperties: { type: number }
+                  history:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, technique, clean_nps, bpm_target]
+                      properties:
+                        date: { type: string }
+                        technique: { type: string }
+                        clean_nps: { type: number }
+                        bpm_target: { type: integer }
+                  missing_families:
+                    type: array
+                    items: { type: string }
+
+  # ---------------------------------------------------------------------------
+  # THEORY QUERY (F7 — SLM/Gemini -> consulta.v1 -> Deterministic Engine)
+  # ---------------------------------------------------------------------------
+  /v1/theory:query:
+    post:
+      tags: [Theory]
+      summary: Ask a music theory question (F7, sync <=3s; SLM translates to consulta.v1, deterministic engine computes answer)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 3, maxLength: 300 }
+                note_naming: { type: string, enum: [cde, doremi], default: cde }
+                structured_fallback:
+                  type: ["object", "null"]
+                  description: "Optional pre-structured consulta.v1 payload bypassing LLM when using guided form."
+      responses:
+        "200":
+          description: Grounded deterministic music-theory result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [consulta, answer, answer_text, source, model_key, execution_mode, latency_ms, tokens_in, tokens_out, degraded]
+                properties:
+                  consulta: { type: object }
+                  answer: { type: object }
+                  answer_text: { type: string }
+                  source: { type: string, enum: [ai, deterministic_parser] }
+                  model_key: { type: string }
+                  execution_mode: { type: string, enum: [full_local, hybrid_gemini] }
+                  latency_ms: { type: integer }
+                  tokens_in: { type: integer }
+                  tokens_out: { type: integer }
+                  degraded: { type: boolean }
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  # ---------------------------------------------------------------------------
+  # TEACHER WORKFLOW & ASSIGNMENTS
+  # ---------------------------------------------------------------------------
+  /v1/assignments:
+    get:
+      tags: [Teachers]
+      summary: List assignments for current student or created by current teacher (RLS tenant-isolated)
+      responses:
+        "200":
+          description: Assignment list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/AssignmentItem" }
+    post:
+      tags: [Teachers]
+      summary: Assign a routine version to a student in the same tenant (teacher/school_admin only)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routine_version_id, student_id]
+              properties:
+                routine_version_id: { type: string, format: uuid }
+                student_id: { type: string, format: uuid }
+                due_date: { type: ["string", "null"], format: date }
+                notes: { type: string, maxLength: 280, default: "" }
+      responses:
+        "201":
+          description: Assignment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentItem"
+        "403":
+          $ref: "#/components/responses/ProblemError"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/teachers/me/students/progress:
+    get:
+      tags: [Teachers]
+      summary: Teacher dashboard — student adherence, trends, and alerts (Ley 25.326 health semaphore ONLY, never raw pain score)
+      responses:
+        "200":
+          description: Student progress overview for teacher's tenant only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [average_adherence_pct, alerts, students]
+                properties:
+                  average_adherence_pct: { type: number }
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      required: [severity, kind, student_id, student_name, message]
+                      properties:
+                        severity: { type: string, enum: [health, adherence, plateau] }
+                        kind: { type: string }
+                        student_id: { type: string, format: uuid }
+                        student_name: { type: string }
+                        message: { type: string }
+                  students:
+                    type: array
+                    items:
+                      type: object
+                      required: [student_id, display_name, routine_title, adherence_7d_pct, sessions_7d, weekly_goal, trend, pain_semaphore]
+                      properties:
+                        student_id: { type: string, format: uuid }
+                        display_name: { type: string }
+                        routine_title: { type: string }
+                        adherence_7d_pct: { type: number }
+                        sessions_7d: { type: integer }
+                        weekly_goal: { type: integer }
+                        trend: { type: string }
+                        pain_semaphore: { type: string, enum: [green, amber, red] }
+        "403":
+          $ref: "#/components/responses/ProblemError"
+
+  # ---------------------------------------------------------------------------
+  # ADMIN: RUNTIME AI CONFIG (ADR-16), OLLAMA MANAGER (H7), REGISTRY & FINOPS
+  # ---------------------------------------------------------------------------
+  /v1/admin/ai-config:
+    get:
+      tags: [Admin]
+      summary: Get live Runtime AI Configuration (ADR-16 full_local vs hybrid_gemini, kill switch, budgets)
+      responses:
+        "200":
+          description: Current runtime AI configuration (`ai_config.v1`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiRuntimeConfig"
+        "403":
+          $ref: "#/components/responses/ProblemError"
+    put:
+      tags: [Admin]
+      summary: Update Runtime AI Configuration (logged in hash-chained audit_log)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                execution_mode: { type: string, enum: [full_local, hybrid_gemini] }
+                active_ollama_model: { type: string, pattern: "^[a-z0-9._-]+(:[a-z0-9._-]+)?$" }
+                gemini_primary_model: { type: string, pattern: "^[a-z0-9._-]+$" }
+                gemini_fallback_model: { type: string, pattern: "^[a-z0-9._-]+$" }
+                kill_switch_active: { type: boolean }
+                kill_switch_reason: { type: ["string", "null"], maxLength: 240 }
+                degradation_override: { type: string, enum: [auto, L0, L1, L2] }
+                monthly_budget_usd: { type: number, minimum: 0, maximum: 10000 }
+                daily_budget_usd: { type: number, minimum: 0, maximum: 1000 }
+      responses:
+        "200":
+          description: Updated runtime AI configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiRuntimeConfig"
+        "403":
+          $ref: "#/components/responses/ProblemError"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/admin/ollama/models:
+    get:
+      tags: [Admin]
+      summary: List installed Ollama tags merged with curated low-resource SLM catalog (H7)
+      responses:
+        "200":
+          description: Dynamic Ollama Model Manager state (`ollama_models.v1`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OllamaModelsResponse"
+        "403":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/admin/ollama/pull:
+    post:
+      tags: [Admin]
+      summary: Pull an allowlisted Ollama model with streaming SSE progress and single-pull lock (H7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [model]
+              properties:
+                model:
+                  type: string
+                  pattern: "^[a-z0-9._-]+(:[a-z0-9._-]+)?$"
+                  maxLength: 64
+                  description: "Validated against strict regex allowlist & curated catalog."
+      responses:
+        "200":
+          description: SSE stream of Ollama pull progress (`progress`, `completed`, `error`)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "403":
+          $ref: "#/components/responses/ProblemError"
+        "409":
+          $ref: "#/components/responses/ProblemError"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/admin/models:
+    get:
+      tags: [Admin]
+      summary: List Model Registry endpoints with status (shadow/canary/active/retired) and eval scores
+      responses:
+        "200":
+          description: Registered model endpoints
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ModelEndpoint" }
+    post:
+      tags: [Admin]
+      summary: Register a new model endpoint (starts in shadow status)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelEndpointCreate"
+      responses:
+        "201":
+          description: Model registered in shadow state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelEndpoint"
+
+  /v1/admin/models/{model_key}:promote:
+    post:
+      tags: [Admin]
+      summary: Promote or retire model endpoint (shadow -> canary -> active -> retired; audited)
+      parameters:
+        - name: model_key
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_status, reason]
+              properties:
+                target_status: { type: string, enum: [shadow, canary, active, retired] }
+                canary_pct: { type: integer, minimum: 0, maximum: 100, default: 100 }
+                reason: { type: string, minLength: 3, maxLength: 240 }
+      responses:
+        "200":
+          description: Model lifecycle updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelEndpoint"
+        "404":
+          $ref: "#/components/responses/ProblemError"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /v1/admin/telemetry:
+    get:
+      tags: [Admin]
+      summary: FinOps & AI observability telemetry (tokens, cost ledger vs caps, latency, breaker states, recent traces)
+      responses:
+        "200":
+          description: Live FinOps & SRE telemetry snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - spend_month_usd
+                  - spend_day_usd
+                  - monthly_budget_usd
+                  - daily_budget_usd
+                  - total_calls_month
+                  - fallback_rate_pct
+                  - p95_latency_ms
+                  - breakers
+                  - recent_jobs
+                properties:
+                  spend_month_usd: { type: number }
+                  spend_day_usd: { type: number }
+                  monthly_budget_usd: { type: number }
+                  daily_budget_usd: { type: number }
+                  total_calls_month: { type: integer }
+                  fallback_rate_pct: { type: number }
+                  p95_latency_ms: { type: integer }
+                  breakers:
+                    type: array
+                    items:
+                      type: object
+                      required: [model_key, state, consecutive_failures]
+                      properties:
+                        model_key: { type: string }
+                        state: { type: string, enum: [closed, open, half_open] }
+                        consecutive_failures: { type: integer }
+                        open_until: { type: ["string", "null"], format: date-time }
+                  recent_jobs:
+                    type: array
+                    items: { $ref: "#/components/schemas/JobStatus" }
+
+  /v1/admin/audit-log:
+    get:
+      tags: [Admin]
+      summary: Read hash-chained append-only audit log with chain integrity verification
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: Audit log entries and SHA-256 chain validity status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [chain_valid, items]
+                properties:
+                  chain_valid: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [seq, action, actor_user_id, payload, prev_hash, entry_hash, created_at]
+                      properties:
+                        seq: { type: integer }
+                        action: { type: string }
+                        actor_user_id: { type: ["string", "null"], format: uuid }
+                        payload: { type: object }
+                        prev_hash: { type: string }
+                        entry_hash: { type: string }
+                        created_at: { type: string, format: date-time }
+
+# =============================================================================
+# COMPONENTS
+# =============================================================================
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    SseTicket:
+      type: apiKey
+      in: query
+      name: ticket
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      schema: { type: string }
+    LastEventId:
+      name: Last-Event-ID
+      in: header
+      required: false
+      schema: { type: string }
+
+  responses:
+    ProblemError:
+      description: RFC 9457 Problem Details error
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, code, retryable, trace_id]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - VERSION_CONFLICT
+            - IDEMPOTENCY_KEY_REUSE
+            - RATE_LIMITED
+            - AI_QUOTA_EXCEEDED
+            - BUDGET_EXCEEDED
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - OLLAMA_PULL_IN_PROGRESS
+            - OLLAMA_MODEL_NOT_ALLOWED
+            - UPSTREAM_TIMEOUT
+            - SERVICE_UNAVAILABLE
+        retryable: { type: boolean }
+        fallback: { type: ["object", "null"] }
+        trace_id: { type: string }
+        violations:
+          type: array
+          items: { $ref: "#/components/schemas/InvariantViolation" }
+
+    InvariantViolation:
+      type: object
+      required: [code, path, message]
+      properties:
+        code: { type: string }
+        path: { type: string }
+        message: { type: string }
+
+    Technique:
+      type: string
+      enum:
+        - alt_picking
+        - subdiv_switch
+        - scales_3nps
+        - intervals
+        - chromatic
+        - string_skipping
+        - sweep
+        - legato
+        - chord_arpeggio
+        - bass_fundamentals
+
+    DemoPersona:
+      type: object
+      required: [user_id, tenant_id, tenant_name, email, display_name, role, plan]
+      properties:
+        user_id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        email: { type: string, format: email }
+        display_name: { type: string }
+        role: { type: string }
+        plan: { type: string }
+
+    AuthUser:
+      type: object
+      required: [user_id, tenant_id, tenant_name, email, display_name, role, plan, locale, note_naming, ai_quota_used, ai_quota_limit]
+      properties:
+        user_id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        email: { type: string, format: email }
+        display_name: { type: string }
+        role: { type: string }
+        plan: { type: string }
+        locale: { type: string }
+        note_naming: { type: string, enum: [cde, doremi] }
+        ai_quota_used: { type: integer }
+        ai_quota_limit: { type: integer }
+
+    TechnicalProfile:
+      type: object
+      required:
+        - instrument
+        - tuning
+        - scale_mm
+        - frets
+        - level
+        - max_span_mm
+        - laterality
+        - minutes_per_day
+        - weekly_goal_sessions
+        - clean_nps_by_technique
+        - pain_restricted
+        - progression_frozen
+        - pain_events_7d
+        - pain_share_consent
+      properties:
+        instrument: { type: string, enum: [guitar_6, bass_4] }
+        tuning: { type: string, enum: [E_standard, Eb_standard, D_standard, drop_D, bass_4_standard] }
+        scale_mm: { type: integer }
+        frets: { type: integer }
+        level: { type: string, enum: [beginner, intermediate, advanced] }
+        max_span_mm: { type: integer }
+        laterality: { type: string, enum: [right, left] }
+        minutes_per_day: { type: integer }
+        weekly_goal_sessions: { type: integer }
+        clean_nps_by_technique:
+          type: object
+          additionalProperties: { type: number }
+        pain_restricted: { type: boolean }
+        progression_frozen: { type: boolean }
+        pain_events_7d: { type: integer }
+        pain_share_consent: { type: boolean }
+
+    TechnicalProfileUpdate:
+      type: object
+      properties:
+        instrument: { type: string, enum: [guitar_6, bass_4] }
+        tuning: { type: string, enum: [E_standard, Eb_standard, D_standard, drop_D, bass_4_standard] }
+        level: { type: string, enum: [beginner, intermediate, advanced] }
+        minutes_per_day: { type: integer, minimum: 10, maximum: 120 }
+        weekly_goal_sessions: { type: integer, minimum: 1, maximum: 7 }
+        note_naming: { type: string, enum: [cde, doremi] }
+        pain_share_consent: { type: boolean }
+
+    ExerciseItem:
+      type: object
+      required: [id, template_id, version, label, phase_default, technique, level, instrument, primary_hand, high_load, license]
+      properties:
+        id: { type: string, format: uuid }
+        template_id: { type: string }
+        version: { type: integer }
+        label: { type: string }
+        phase_default: { type: string, enum: [warmup, core, cooldown] }
+        technique: { $ref: "#/components/schemas/Technique" }
+        level: { type: string, enum: [beginner, intermediate, advanced] }
+        instrument: { type: string, enum: [guitar_6, bass_4] }
+        primary_hand: { type: string, enum: [left, right, both] }
+        high_load: { type: boolean }
+        license: { type: string, enum: [original, public_domain, licensed] }
+
+    RoutineSummary:
+      type: object
+      required: [id, slug, title, version, total_seconds, key, instrument, source, degraded, is_catalog_preset, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: ["string", "null"] }
+        title: { type: string }
+        version: { type: integer }
+        total_seconds: { type: integer }
+        key: { type: string }
+        instrument: { type: string }
+        source: { type: string, enum: [ai, template, manual, import] }
+        degraded: { type: boolean }
+        is_catalog_preset: { type: boolean }
+        updated_at: { type: string, format: date-time }
+
+    RoutineCreateRequest:
+      type: object
+      required: [title, target_minutes, key, instrument, tuning]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        fork_from_routine_id: { type: ["string", "null"], format: uuid }
+        target_minutes: { type: integer, minimum: 10, maximum: 120 }
+        key: { type: string }
+        instrument: { type: string, enum: [guitar_6, bass_4] }
+        tuning: { type: string }
+        tempo_profile: { type: string, enum: [steady, conservative, standard, challenge], default: standard }
+
+    RoutineDetail:
+      type: object
+      required: [id, version_id, version, etag, title, source, degraded, content_hash, score_url, dsl, manifest]
+      properties:
+        id: { type: string, format: uuid }
+        version_id: { type: string, format: uuid }
+        version: { type: integer }
+        etag: { type: string }
+        title: { type: string }
+        source: { type: string, enum: [ai, template, manual, import] }
+        degraded: { type: boolean }
+        degraded_reason: { type: ["string", "null"] }
+        rationale: { type: ["string", "null"] }
+        content_hash: { type: string }
+        score_url: { type: string }
+        dsl: { type: object }
+        manifest: { type: object, description: "Conforms to contracts/schemas/manifest.v1.json" }
+
+    RemixRequest:
+      type: object
+      required: [operation]
+      properties:
+        operation:
+          type: string
+          enum: [rescale, transpose, swap_round, tempo_profile, tuning, toggle_lock, reorder, fork]
+        commit: { type: boolean, default: true }
+        target_minutes: { type: ["integer", "null"], minimum: 10, maximum: 120 }
+        key: { type: ["string", "null"] }
+        slot: { type: ["integer", "null"], minimum: 1, maximum: 14 }
+        target_slot: { type: ["integer", "null"], minimum: 1, maximum: 14 }
+        exercise_id: { type: ["string", "null"], format: uuid }
+        tempo_profile: { type: ["string", "null"], enum: [null, steady, conservative, standard, challenge] }
+        tuning: { type: ["string", "null"] }
+        title: { type: ["string", "null"], maxLength: 120 }
+
+    JobAccepted:
+      type: object
+      required: [job_id, status, events_url, poll_after_ms]
+      properties:
+        job_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running] }
+        events_url: { type: string }
+        poll_after_ms: { type: integer }
+
+    JobStatus:
+      type: object
+      required: [job_id, function, status, stage, progress_pct, execution_mode, degradation_level, degraded, tokens_in, tokens_out, latency_ms, cost_usd, created_at]
+      properties:
+        job_id: { type: string, format: uuid }
+        function: { type: string }
+        status: { type: string, enum: [queued, running, succeeded, degraded, failed, cancelled] }
+        stage: { type: string }
+        progress_pct: { type: integer }
+        model_key: { type: ["string", "null"] }
+        execution_mode: { type: string }
+        degradation_level: { type: string }
+        source: { type: ["string", "null"], enum: [null, ai, template] }
+        degraded: { type: boolean }
+        degraded_reason: { type: ["string", "null"] }
+        tokens_in: { type: integer }
+        tokens_out: { type: integer }
+        latency_ms: { type: integer }
+        cost_usd: { type: number }
+        result: { type: ["object", "null"] }
+        created_at: { type: string, format: date-time }
+
+    SessionSummary:
+      type: object
+      required: [session_id, routine_version_id, started_at, rounds_recorded]
+      properties:
+        session_id: { type: string, format: uuid }
+        routine_version_id: { type: string, format: uuid }
+        started_at: { type: string, format: date-time }
+        rounds_recorded: { type: integer }
+
+    RoundResultResponse:
+      type: object
+      required: [client_result_id, duplicate, progression, session]
+      properties:
+        client_result_id: { type: string, format: uuid }
+        duplicate: { type: boolean }
+        progression:
+          type: object
+          required: [next_bpm_target, rule, explanation]
+          properties:
+            next_bpm_target: { type: integer }
+            rule: { type: string }
+            explanation: { type: string }
+        session:
+          type: object
+          required: [rounds_recorded, rounds_total]
+          properties:
+            rounds_recorded: { type: integer }
+            rounds_total: { type: integer }
+
+    AssignmentItem:
+      type: object
+      required: [id, routine_version_id, routine_title, teacher_id, student_id, student_name, due_date, notes, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        routine_version_id: { type: string, format: uuid }
+        routine_title: { type: string }
+        teacher_id: { type: string, format: uuid }
+        student_id: { type: string, format: uuid }
+        student_name: { type: string }
+        due_date: { type: ["string", "null"], format: date }
+        notes: { type: string }
+        created_at: { type: string, format: date-time }
+
+    AiRuntimeConfig:
+      type: object
+      description: Conforms strictly to contracts/schemas/ai_config.v1.json
+      required:
+        - schema_version
+        - execution_mode
+        - active_ollama_model
+        - gemini_primary_model
+        - gemini_fallback_model
+        - kill_switch_active
+        - kill_switch_reason
+        - degradation_override
+        - monthly_budget_usd
+        - daily_budget_usd
+        - effective_level
+        - gemini_api_key_configured
+        - ollama_reachable
+        - active_fallback_chain
+        - updated_at
+        - updated_by
+      properties:
+        schema_version: { type: string, enum: [ai_config.v1] }
+        execution_mode: { type: string, enum: [full_local, hybrid_gemini] }
+        active_ollama_model: { type: string }
+        gemini_primary_model: { type: string }
+        gemini_fallback_model: { type: string }
+        kill_switch_active: { type: boolean }
+        kill_switch_reason: { type: ["string", "null"] }
+        degradation_override: { type: string, enum: [auto, L0, L1, L2] }
+        monthly_budget_usd: { type: number }
+        daily_budget_usd: { type: number }
+        effective_level: { type: string, enum: [L0, L1, L2] }
+        gemini_api_key_configured: { type: boolean }
+        ollama_reachable: { type: boolean }
+        active_fallback_chain:
+          type: array
+          items: { type: string }
+        updated_at: { type: string, format: date-time }
+        updated_by: { type: string }
+
+    OllamaModelsResponse:
+      type: object
+      description: Conforms strictly to contracts/schemas/ollama_models.v1.json
+      required: [schema_version, ollama_reachable, ollama_base_url, active_model, pull_in_progress, models]
+      properties:
+        schema_version: { type: string, enum: [ollama_models.v1] }
+        ollama_reachable: { type: boolean }
+        ollama_base_url: { type: string }
+        active_model: { type: string }
+        pull_in_progress: { type: ["object", "null"] }
+        models:
+          type: array
+          items:
+            type: object
+            required: [name, installed, active, curated, recommended, size_gb, ram_required_gb, ram_badge, fits_host_ram, description]
+            properties:
+              name: { type: string }
+              installed: { type: boolean }
+              active: { type: boolean }
+              curated: { type: boolean }
+              recommended: { type: boolean }
+              size_gb: { type: number }
+              ram_required_gb: { type: number }
+              ram_badge: { type: string, enum: [ultra-light, light, medium, heavy] }
+              fits_host_ram: { type: boolean }
+              description: { type: string }
+              digest: { type: ["string", "null"] }
+              modified_at: { type: ["string", "null"] }
+
+    ModelEndpoint:
+      type: object
+      required: [model_key, provider, base_model, status, canary_pct, license, capabilities, pricing, eval_scores, updated_at]
+      properties:
+        model_key: { type: string }
+        provider: { type: string, enum: [gemini, ollama, anthropic, vllm, deterministic] }
+        base_model: { type: string }
+        lora_adapter: { type: ["string", "null"] }
+        weights_uri: { type: ["string", "null"] }
+        weights_sha256: { type: ["string", "null"] }
+        license: { type: string }
+        status: { type: string, enum: [shadow, canary, active, retired] }
+        canary_pct: { type: integer }
+        capabilities: { type: object }
+        pricing: { type: object }
+        eval_scores: { type: object }
+        updated_at: { type: string, format: date-time }
+
+    ModelEndpointCreate:
+      type: object
+      required: [model_key, provider, base_model, license]
+      properties:
+        model_key: { type: string, pattern: "^[a-z0-9._:/-]+$" }
+        provider: { type: string, enum: [gemini, ollama, anthropic, vllm, deterministic] }
+        base_model: { type: string }
+        lora_adapter: { type: ["string", "null"] }
+        weights_uri: { type: ["string", "null"] }
+        weights_sha256: { type: ["string", "null"] }
+        license: { type: string }
+        capabilities: { type: object }
+        pricing: { type: object }

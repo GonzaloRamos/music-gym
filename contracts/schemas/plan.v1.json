@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musicgym.app/schemas/plan.v1.json",
+  "title": "Music Gym AI Planner Output Contract (plan.v1)",
+  "description": "Strict schema emitted by the LLM/SLM planner (F1 generate, F2 edit, F6 import). Contains ZERO numeric BPM, seconds, measures, notes, frets, or real UUIDs. All ranges are discrete enums compatible with constrained structured decoding.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "intent",
+    "constraints",
+    "rounds",
+    "ops",
+    "unresolved",
+    "rationale"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["plan.v1"]
+    },
+    "intent": {
+      "type": "string",
+      "enum": ["generate", "edit", "import"]
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_minutes", "level", "focus", "key"],
+      "properties": {
+        "total_minutes": {
+          "type": "integer",
+          "enum": [
+            10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60,
+            65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120
+          ]
+        },
+        "level": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "focus": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "alt_picking",
+              "subdiv_switch",
+              "scales_3nps",
+              "intervals",
+              "chromatic",
+              "string_skipping",
+              "sweep",
+              "legato",
+              "chord_arpeggio",
+              "bass_fundamentals"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "key": {
+          "type": "string",
+          "enum": [
+            "auto", "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"
+          ]
+        }
+      }
+    },
+    "rounds": {
+      "type": "array",
+      "description": "Populated for intent='generate' (3..14 rounds) and 'import' (1..14 rounds). Empty array for intent='edit'.",
+      "maxItems": 14,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "phase",
+          "candidate",
+          "weight",
+          "tempo_profile",
+          "key",
+          "label"
+        ],
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+          },
+          "phase": {
+            "type": "string",
+            "enum": ["warmup", "core", "cooldown"]
+          },
+          "candidate": {
+            "type": ["string", "null"],
+            "description": "Opaque handle c01..c60 mapped by server from tenant-filtered catalog. Null allowed ONLY in intent='import' when unmatched.",
+            "enum": [
+              null,
+              "c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10",
+              "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20",
+              "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30",
+              "c31", "c32", "c33", "c34", "c35", "c36", "c37", "c38", "c39", "c40",
+              "c41", "c42", "c43", "c44", "c45", "c46", "c47", "c48", "c49", "c50",
+              "c51", "c52", "c53", "c54", "c55", "c56", "c57", "c58", "c59", "c60"
+            ]
+          },
+          "weight": {
+            "type": "integer",
+            "enum": [1, 2, 3, 4, 5]
+          },
+          "tempo_profile": {
+            "type": "string",
+            "enum": ["steady", "conservative", "standard", "challenge"]
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "auto", "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"
+            ]
+          },
+          "label": {
+            "type": ["string", "null"],
+            "maxLength": 60,
+            "description": "Optional teacher label only when candidate is null during intent='import'."
+          }
+        }
+      }
+    },
+    "ops": {
+      "type": "array",
+      "description": "Populated for intent='edit' as a human-reviewable diff. Empty array for intent='generate' or 'import'.",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op",
+          "slot",
+          "target_slot",
+          "phase",
+          "candidate",
+          "weight",
+          "tempo_profile",
+          "total_minutes",
+          "key"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "insert",
+              "remove",
+              "move",
+              "set_total",
+              "set_key",
+              "set_tempo_profile"
+            ]
+          },
+          "slot": {
+            "type": ["integer", "null"],
+            "enum": [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+          },
+          "target_slot": {
+            "type": ["integer", "null"],
+            "enum": [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+          },
+          "phase": {
+            "type": ["string", "null"],
+            "enum": [null, "warmup", "core", "cooldown"]
+          },
+          "candidate": {
+            "type": ["string", "null"],
+            "enum": [
+              null,
+              "c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10",
+              "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20",
+              "c21", "c22", "c23", "c24", "c25", "c26", "c27", "c28", "c29", "c30",
+              "c31", "c32", "c33", "c34", "c35", "c36", "c37", "c38", "c39", "c40",
+              "c41", "c42", "c43", "c44", "c45", "c46", "c47", "c48", "c49", "c50",
+              "c51", "c52", "c53", "c54", "c55", "c56", "c57", "c58", "c59", "c60"
+            ]
+          },
+          "weight": {
+            "type": ["integer", "null"],
+            "enum": [null, 1, 2, 3, 4, 5]
+          },
+          "tempo_profile": {
+            "type": ["string", "null"],
+            "enum": [null, "steady", "conservative", "standard", "challenge"]
+          },
+          "total_minutes": {
+            "type": ["integer", "null"],
+            "enum": [
+              null,
+              10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60,
+              65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120
+            ]
+          },
+          "key": {
+            "type": ["string", "null"],
+            "enum": [
+              null, "auto", "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"
+            ]
+          }
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "enum": [
+          "technique_not_in_catalog",
+          "time_too_short",
+          "time_too_long",
+          "tuning_conflict",
+          "bpm_goal_exceeds_safety",
+          "ambiguous_request",
+          "unsupported_technique_render",
+          "health_restriction_applied"
+        ]
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "maxLength": 280,
+      "description": "Plain-text explanation displayed to the user; NEVER parsed for control logic."
+    }
+  }
+}

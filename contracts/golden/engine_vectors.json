@@ -1,0 +1,555 @@
+{
+  "schema_version": "engine_vectors.v1",
+  "engine_version": "1.0.0",
+  "description": "Authoritative cross-language golden test vectors shared by Python engine/ (canonical) and TypeScript frontend/src/engine/ (offline rescaler & cursor mirror) per ADR-15.",
+  "tempo_math": [
+    {
+      "id": "tm-01-sixteenths-120",
+      "clean_nps": 8.0,
+      "stage_ratio": 1.0,
+      "subdiv": 4,
+      "expected_bpm": 120,
+      "expected_effective_nps": 8.0,
+      "expected_note_ms": 125.0
+    },
+    {
+      "id": "tm-02-triplets-120",
+      "clean_nps": 6.0,
+      "stage_ratio": 1.0,
+      "subdiv": 3,
+      "expected_bpm": 120,
+      "expected_effective_nps": 6.0,
+      "expected_note_ms": 166.667
+    },
+    {
+      "id": "tm-03-subdiv-switch-preserved-nps",
+      "clean_nps": 6.0,
+      "stage_ratio": 1.0,
+      "subdiv": 4,
+      "expected_bpm": 90,
+      "expected_effective_nps": 6.0,
+      "expected_note_ms": 166.667
+    },
+    {
+      "id": "tm-04-standard-ladder-sweep-triplets",
+      "clean_nps": 5.0,
+      "subdiv": 3,
+      "profile": "standard",
+      "stage_ratios": [0.70, 0.84, 1.00],
+      "expected_bpms": [70, 84, 100],
+      "expected_nps": [3.5, 4.2, 5.0]
+    },
+    {
+      "id": "tm-05-conservative-ladder-deload",
+      "clean_nps": 6.0,
+      "subdiv": 4,
+      "profile": "conservative",
+      "stage_ratios": [0.60, 0.70, 0.80],
+      "expected_bpms": [54, 63, 72],
+      "expected_nps": [3.6, 4.2, 4.8]
+    },
+    {
+      "id": "tm-06-challenge-ladder-overspeed",
+      "clean_nps": 8.0,
+      "subdiv": 4,
+      "profile": "challenge",
+      "stage_ratios": [0.75, 0.90, 1.05],
+      "expected_bpms": [90, 108, 126],
+      "expected_nps": [6.0, 7.2, 8.4]
+    }
+  ],
+  "fret_geometry": [
+    {
+      "id": "fg-01-guitar-3nps-pos3-fails-int",
+      "scale_mm": 648,
+      "fret_a": 3,
+      "fret_b": 7,
+      "expected_span_mm": 112.41,
+      "playable_beginner_100mm": false,
+      "playable_intermediate_110mm": false,
+      "playable_advanced_125mm": true
+    },
+    {
+      "id": "fg-02-guitar-3nps-pos5-passes-int",
+      "scale_mm": 648,
+      "fret_a": 5,
+      "fret_b": 9,
+      "expected_span_mm": 100.15,
+      "playable_beginner_100mm": false,
+      "playable_intermediate_110mm": true,
+      "playable_advanced_125mm": true
+    },
+    {
+      "id": "fg-03-guitar-chromatic-pos5",
+      "scale_mm": 648,
+      "fret_a": 5,
+      "fret_b": 8,
+      "expected_span_mm": 77.24,
+      "playable_beginner_100mm": true,
+      "playable_intermediate_110mm": true,
+      "playable_advanced_125mm": true
+    },
+    {
+      "id": "fg-04-guitar-open-string-zero-span",
+      "scale_mm": 648,
+      "fret_a": 0,
+      "fret_b": 4,
+      "expected_span_mm": 0.0,
+      "playable_beginner_100mm": true,
+      "playable_intermediate_110mm": true,
+      "playable_advanced_125mm": true
+    },
+    {
+      "id": "fg-05-bass-simandl-pos1-vs-1fpf",
+      "scale_mm": 864,
+      "fret_a": 1,
+      "fret_b": 4,
+      "expected_span_mm": 129.75,
+      "playable_beginner_100mm": false,
+      "playable_intermediate_110mm": false,
+      "playable_advanced_125mm": false
+    },
+    {
+      "id": "fg-06-bass-simandl-pos1-span13",
+      "scale_mm": 864,
+      "fret_a": 1,
+      "fret_b": 3,
+      "expected_span_mm": 88.97,
+      "playable_beginner_100mm": true,
+      "playable_intermediate_110mm": true,
+      "playable_advanced_125mm": true
+    },
+    {
+      "id": "fg-07-bass-pos5-1fpf-intermediate",
+      "scale_mm": 864,
+      "fret_a": 5,
+      "fret_b": 8,
+      "expected_span_mm": 102.98,
+      "playable_beginner_100mm": false,
+      "playable_intermediate_110mm": true,
+      "playable_advanced_125mm": true
+    },
+    {
+      "id": "fg-08-bass-pos7-1fpf-beginner",
+      "scale_mm": 864,
+      "fret_a": 7,
+      "fret_b": 10,
+      "expected_span_mm": 91.75,
+      "playable_beginner_100mm": true,
+      "playable_intermediate_110mm": true,
+      "playable_advanced_125mm": true
+    }
+  ],
+  "viterbi_fingering": [
+    {
+      "id": "vf-01-am-3nps-pos5",
+      "tuning": { "1": 64, "2": 59, "3": 55, "4": 50, "5": 45, "6": 40 },
+      "scale_mm": 648,
+      "frets": 22,
+      "max_span_mm": 110.0,
+      "preferred_fret": 5,
+      "allow_open": false,
+      "pitches_midi": [45, 47, 48, 50, 52, 53],
+      "expected_path": [
+        [6, 5],
+        [6, 7],
+        [6, 8],
+        [5, 5],
+        [5, 7],
+        [5, 8]
+      ],
+      "expected_cost": 16.0
+    },
+    {
+      "id": "vf-02-c-major-open",
+      "tuning": { "1": 64, "2": 59, "3": 55, "4": 50, "5": 45, "6": 40 },
+      "scale_mm": 648,
+      "frets": 22,
+      "max_span_mm": 110.0,
+      "preferred_fret": 1,
+      "allow_open": true,
+      "pitches_midi": [48, 50, 52, 53, 55, 57],
+      "expected_path": [
+        [5, 3],
+        [4, 0],
+        [4, 2],
+        [4, 3],
+        [3, 0],
+        [3, 2]
+      ],
+      "expected_cost": 5.9
+    }
+  ],
+  "duration_rescaling": [
+    {
+      "id": "dr-01-core-60-to-30",
+      "target_total_s": 1800,
+      "phase": "core",
+      "phase_budget_s": 1224,
+      "rounds": [
+        { "id": "scales", "duration_s": 576, "min_s": 150, "priority": 1, "locked": false },
+        { "id": "legato", "duration_s": 384, "min_s": 150, "priority": 2, "locked": false },
+        { "id": "skip", "duration_s": 408, "min_s": 150, "priority": 3, "locked": false },
+        { "id": "chromatic", "duration_s": 312, "min_s": 150, "priority": 4, "locked": false },
+        { "id": "sweep", "duration_s": 384, "min_s": 150, "priority": 5, "locked": false },
+        { "id": "intervals", "duration_s": 384, "min_s": 150, "priority": 6, "locked": false }
+      ],
+      "expected_lambda": 0.209302,
+      "expected_durations_s": [239, 199, 204, 184, 199, 199],
+      "expected_dropped_ids": []
+    },
+    {
+      "id": "dr-02-core-60-to-20-with-debt",
+      "target_total_s": 1200,
+      "phase": "core",
+      "phase_budget_s": 816,
+      "rounds": [
+        { "id": "scales", "duration_s": 576, "min_s": 150, "priority": 1, "locked": false },
+        { "id": "legato", "duration_s": 384, "min_s": 150, "priority": 2, "locked": false },
+        { "id": "skip", "duration_s": 408, "min_s": 150, "priority": 3, "locked": false },
+        { "id": "chromatic", "duration_s": 312, "min_s": 150, "priority": 4, "locked": false },
+        { "id": "sweep", "duration_s": 384, "min_s": 150, "priority": 5, "locked": false },
+        { "id": "intervals", "duration_s": 384, "min_s": 150, "priority": 6, "locked": false }
+      ],
+      "expected_lambda": 0.050228,
+      "expected_durations_s": [171, 162, 163, 158, 162],
+      "expected_dropped_ids": ["intervals"]
+    },
+    {
+      "id": "dr-03-cycle-quantization",
+      "block_duration_s": 120.0,
+      "countin_s": 2.0,
+      "notes_per_cycle": 32,
+      "bpm": 120,
+      "subdiv": 4,
+      "expected_cycle_s": 4.0,
+      "expected_passes": 29,
+      "expected_actual_s": 118.0,
+      "expected_remainder_s": 2.0
+    }
+  ],
+  "progression_rules": [
+    {
+      "id": "pr-01-rating-map",
+      "ratings": { "clean": 0.95, "almost": 0.85, "dirty": 0.60 }
+    },
+    {
+      "id": "pr-02-increase-3pct-two-clean",
+      "current_bpm": 100,
+      "week_start_bpm": 100,
+      "recent_scores": [0.95, 0.95],
+      "slow_stage_score": 0.95,
+      "pain_score": 0,
+      "pain_events_7d": 0,
+      "expected_next_bpm": 103,
+      "expected_rule": "INCREASE_3PCT",
+      "expected_pain_restricted": false,
+      "expected_progression_frozen": false
+    },
+    {
+      "id": "pr-03-increase-min-2bpm-at-low-tempo",
+      "current_bpm": 50,
+      "week_start_bpm": 50,
+      "recent_scores": [0.95, 0.95],
+      "slow_stage_score": 0.95,
+      "pain_score": 0,
+      "pain_events_7d": 0,
+      "expected_next_bpm": 52,
+      "expected_rule": "INCREASE_MIN_2BPM",
+      "expected_pain_restricted": false,
+      "expected_progression_frozen": false
+    },
+    {
+      "id": "pr-04-hold-between-80-and-90",
+      "current_bpm": 96,
+      "week_start_bpm": 96,
+      "recent_scores": [0.95, 0.85],
+      "slow_stage_score": 0.95,
+      "pain_score": 0,
+      "pain_events_7d": 0,
+      "expected_next_bpm": 96,
+      "expected_rule": "HOLD_ACCURACY_BAND",
+      "expected_pain_restricted": false,
+      "expected_progression_frozen": false
+    },
+    {
+      "id": "pr-05-decrease-5pct-single-dirty",
+      "current_bpm": 100,
+      "week_start_bpm": 100,
+      "recent_scores": [0.95, 0.55],
+      "slow_stage_score": 0.95,
+      "pain_score": 0,
+      "pain_events_7d": 0,
+      "expected_next_bpm": 95,
+      "expected_rule": "DECREASE_5PCT_SINGLE_BELOW_60",
+      "expected_pain_restricted": false,
+      "expected_progression_frozen": false
+    },
+    {
+      "id": "pr-06-decrease-5pct-two-below-80",
+      "current_bpm": 100,
+      "week_start_bpm": 100,
+      "recent_scores": [0.75, 0.78],
+      "slow_stage_score": 0.95,
+      "pain_score": 0,
+      "pain_events_7d": 0,
+      "expected_next_bpm": 95,
+      "expected_rule": "DECREASE_5PCT_CONSECUTIVE_BELOW_80",
+      "expected_pain_restricted": false,
+      "expected_progression_frozen": false
+    },
+    {
+      "id": "pr-07-weekly-cap-10pct",
+      "current_bpm": 109,
+      "week_start_bpm": 100,
+      "recent_scores": [0.95, 0.95],
+      "slow_stage_score": 0.95,
+      "pain_score": 0,
+      "pain_events_7d": 0,
+      "expected_next_bpm": 110,
+      "expected_rule": "INCREASE_CAPPED_10PCT_WEEKLY",
+      "expected_pain_restricted": false,
+      "expected_progression_frozen": false
+    },
+    {
+      "id": "pr-08-pain-3-strips-high-intensity",
+      "current_bpm": 100,
+      "week_start_bpm": 100,
+      "recent_scores": [0.95, 0.95],
+      "slow_stage_score": 0.95,
+      "pain_score": 3,
+      "pain_events_7d": 1,
+      "expected_next_bpm": 100,
+      "expected_rule": "PAIN_GUARDRAIL_STRIP_HIGH_INTENSITY",
+      "expected_pain_restricted": true,
+      "expected_progression_frozen": false,
+      "expected_semaphore": "amber"
+    },
+    {
+      "id": "pr-09-pain-two-events-7d-freezes",
+      "current_bpm": 100,
+      "week_start_bpm": 100,
+      "recent_scores": [0.95, 0.95],
+      "slow_stage_score": 0.95,
+      "pain_score": 4,
+      "pain_events_7d": 2,
+      "expected_next_bpm": 100,
+      "expected_rule": "PAIN_FREEZE_2_EVENTS_7D",
+      "expected_pain_restricted": true,
+      "expected_progression_frozen": true,
+      "expected_semaphore": "red",
+      "expected_medical_advisory": true
+    },
+    {
+      "id": "pr-10-pain-7-severe-advisory",
+      "current_bpm": 100,
+      "week_start_bpm": 100,
+      "recent_scores": [0.85],
+      "slow_stage_score": 0.95,
+      "pain_score": 7,
+      "pain_events_7d": 1,
+      "expected_next_bpm": 100,
+      "expected_rule": "PAIN_SEVERE_MEDICAL_ADVISORY",
+      "expected_pain_restricted": true,
+      "expected_progression_frozen": true,
+      "expected_semaphore": "red",
+      "expected_medical_advisory": true
+    }
+  ],
+  "theory_f7": [
+    {
+      "id": "f7-01-dm7-enharmonics",
+      "query": {
+        "schema_version": "consulta.v1",
+        "op": "enarmonias",
+        "acorde": { "raiz": "D", "calidad": "m7", "bajo": null },
+        "escala": null,
+        "nota_origen": null,
+        "nota_destino": null,
+        "instrumento": "guitar_6",
+        "afinacion": "E_standard",
+        "unresolved": []
+      },
+      "expected": {
+        "pitch_classes": [2, 5, 9, 0],
+        "notes_cde": ["D", "F", "A", "C"],
+        "notes_doremi": ["Re", "Fa", "La", "Do"],
+        "enharmonic_spellings": ["C##m7", "Ebbm7"],
+        "equivalent_chords_same_pcs": ["F6/D"]
+      }
+    },
+    {
+      "id": "f7-02-a7b9-diminished-hw-compatible",
+      "query": {
+        "schema_version": "consulta.v1",
+        "op": "compatibilidad_acorde_escala",
+        "acorde": { "raiz": "A", "calidad": "7b9", "bajo": null },
+        "escala": { "raiz": "A", "tipo": "diminished_hw" },
+        "nota_origen": null,
+        "nota_destino": null,
+        "instrumento": "guitar_6",
+        "afinacion": "E_standard",
+        "unresolved": []
+      },
+      "expected": {
+        "compatible": true,
+        "chord_pitch_classes": [9, 1, 4, 7, 10],
+        "scale_pitch_classes": [9, 10, 0, 1, 3, 4, 6, 7],
+        "missing_pitch_classes": []
+      }
+    },
+    {
+      "id": "f7-03-a7b9-ionian-incompatible",
+      "query": {
+        "schema_version": "consulta.v1",
+        "op": "compatibilidad_acorde_escala",
+        "acorde": { "raiz": "A", "calidad": "7b9", "bajo": null },
+        "escala": { "raiz": "A", "tipo": "ionian" },
+        "nota_origen": null,
+        "nota_destino": null,
+        "instrumento": "guitar_6",
+        "afinacion": "E_standard",
+        "unresolved": []
+      },
+      "expected": {
+        "compatible": false,
+        "missing_pitch_classes": [7, 10]
+      }
+    },
+    {
+      "id": "f7-04-heptatonic-7-letters-gb-ionian",
+      "query": {
+        "schema_version": "consulta.v1",
+        "op": "escala_notas",
+        "acorde": null,
+        "escala": { "raiz": "Gb", "tipo": "ionian" },
+        "nota_origen": null,
+        "nota_destino": null,
+        "instrumento": "guitar_6",
+        "afinacion": "E_standard",
+        "unresolved": []
+      },
+      "expected": {
+        "notes_cde": ["Gb", "Ab", "Bb", "Cb", "Db", "Eb", "F"],
+        "distinct_letter_count": 7
+      }
+    },
+    {
+      "id": "f7-05-interval-d-to-f",
+      "query": {
+        "schema_version": "consulta.v1",
+        "op": "intervalo",
+        "acorde": null,
+        "escala": null,
+        "nota_origen": "D",
+        "nota_destino": "F",
+        "instrumento": "guitar_6",
+        "afinacion": "E_standard",
+        "unresolved": []
+      },
+      "expected": {
+        "semitones": 3,
+        "interval_name_es": "tercera menor",
+        "interval_short": "m3"
+      }
+    },
+    {
+      "id": "f7-06-fretboard-positions-d3",
+      "midi": 50,
+      "tuning": "E_standard",
+      "expected_positions": [
+        [6, 10],
+        [5, 5],
+        [4, 0]
+      ]
+    }
+  ],
+  "invariants_i1_i15": {
+    "codes": [
+      "I1_PHASE_ORDER_OR_RANGE",
+      "I2_PHASE_PROPORTION",
+      "I3_DURATION_TOLERANCE",
+      "I4_TEMPO_LADDER",
+      "I5_INTENSITY_LOAD",
+      "I6_TECHNIQUE_COVERAGE",
+      "I7_INSTRUMENT_VALIDITY",
+      "I8_PLAYABILITY_SPAN",
+      "I9_HARMONY_COHERENCE",
+      "I10_HUMAN_TEMPO_LIMIT",
+      "I11_PAIN_SAFETY",
+      "I12_LICENSE_PROVENANCE",
+      "I13_MEI_DURATION_SYNC",
+      "I14_MEI_PITCH_TAB_MISMATCH",
+      "I15_MEI_SCHEMA_INTEGRITY"
+    ],
+    "cases": [
+      { "id": "inv-I1-fail-order", "scenario": "cooldown before core", "expected_code": "I1_PHASE_ORDER_OR_RANGE", "should_pass": false },
+      { "id": "inv-I1-fail-short", "scenario": "target_s = 300 (< 600)", "expected_code": "I1_PHASE_ORDER_OR_RANGE", "should_pass": false },
+      { "id": "inv-I2-fail-wu-low", "scenario": "warmup = 60s (10% of 600s, < 120s and < 17%)", "expected_code": "I2_PHASE_PROPORTION", "should_pass": false },
+      { "id": "inv-I3-fail-drift", "scenario": "target 1200s, actual 1225s (drift 25s > 15s)", "expected_code": "I3_DURATION_TOLERANCE", "should_pass": false },
+      { "id": "inv-I4-fail-jump", "scenario": "stage jump 80 -> 104 BPM (ratio 1.30 > 1.20)", "expected_code": "I4_TEMPO_LADDER", "should_pass": false },
+      { "id": "inv-I5-fail-streak", "scenario": "12 min consecutive high intensity (> 600s)", "expected_code": "I5_INTENSITY_LOAD", "should_pass": false },
+      { "id": "inv-I6-fail-coverage", "scenario": "total routine with only 3 technique families (< 5)", "expected_code": "I6_TECHNIQUE_COVERAGE", "should_pass": false },
+      { "id": "inv-I7-fail-string", "scenario": "course 6 note on 4-string bass", "expected_code": "I7_INSTRUMENT_VALIDITY", "should_pass": false },
+      { "id": "inv-I8-fail-span", "scenario": "frets 3..7 on 648mm guitar (112.41mm) for intermediate (max 110mm)", "expected_code": "I8_PLAYABILITY_SPAN", "should_pass": false },
+      { "id": "inv-I9-fail-harmony", "scenario": "A7b9 over A ionian (tones G, Bb not in scale)", "expected_code": "I9_HARMONY_COHERENCE", "should_pass": false },
+      { "id": "inv-I10-fail-limit", "scenario": "320 BPM or 22 NPS (> 300 BPM / > 20 NPS)", "expected_code": "I10_HUMAN_TEMPO_LIMIT", "should_pass": false },
+      { "id": "inv-I11-fail-pain", "scenario": "high_intensity round present while pain_restricted=true", "expected_code": "I11_PAIN_SAFETY", "should_pass": false },
+      { "id": "inv-I12-fail-license", "scenario": "license='unverified_scrape'", "expected_code": "I12_LICENSE_PROVENANCE", "should_pass": false },
+      { "id": "inv-I13-fail-mei-dur", "scenario": "MEI expansion sum 130.0s vs round manifest 132.0s", "expected_code": "I13_MEI_DURATION_SYNC", "should_pass": false },
+      { "id": "inv-I14-fail-tab", "scenario": "Staff 1 A2 (MIDI 45) vs tab course=6 fret=6 (MIDI 46)", "expected_code": "I14_MEI_PITCH_TAB_MISMATCH", "should_pass": false },
+      { "id": "inv-I15-fail-svg", "scenario": "MEI containing <svg> or <!DOCTYPE> or wrong altId hash", "expected_code": "I15_MEI_SCHEMA_INTEGRITY", "should_pass": false }
+    ]
+  },
+  "cursor_sync_mirror": {
+    "description": "Tests exact parity between Python manifest passes and TypeScript requestAnimationFrame cursor lookup.",
+    "round_passes": [
+      { "pass_index": 0, "stage_id": "r01-t1", "stage_label": "Lento", "bpm": 60, "t0_s": 0.0, "t1_s": 4.0, "beats": 4.0 },
+      { "pass_index": 1, "stage_id": "r01-t1", "stage_label": "Lento", "bpm": 60, "t0_s": 4.0, "t1_s": 8.0, "beats": 4.0 },
+      { "pass_index": 2, "stage_id": "r01-t2", "stage_label": "A tempo", "bpm": 80, "t0_s": 8.0, "t1_s": 11.0, "beats": 4.0 }
+    ],
+    "notes": [
+      { "note_id": "r01-x1234-m1n1", "tab_note_id": "r01-x1234-m1n1t", "qstamp": 0.0, "qdur": 0.25 },
+      { "note_id": "r01-x1234-m1n2", "tab_note_id": "r01-x1234-m1n2t", "qstamp": 0.25, "qdur": 0.25 },
+      { "note_id": "r01-x1234-m1n3", "tab_note_id": "r01-x1234-m1n3t", "qstamp": 0.5, "qdur": 0.25 },
+      { "note_id": "r01-x1234-m1n4", "tab_note_id": "r01-x1234-m1n4t", "qstamp": 0.75, "qdur": 0.25 }
+    ],
+    "probes": [
+      {
+        "t_audible_s": 0.30,
+        "manual_factor": 1.0,
+        "expected_pass_index": 0,
+        "expected_stage_label": "Lento",
+        "expected_qstamp": 0.3,
+        "expected_note_id": "r01-x1234-m1n2",
+        "expected_tab_note_id": "r01-x1234-m1n2t"
+      },
+      {
+        "t_audible_s": 8.40,
+        "manual_factor": 1.0,
+        "expected_pass_index": 2,
+        "expected_stage_label": "A tempo",
+        "expected_qstamp": 0.5333,
+        "expected_note_id": "r01-x1234-m1n3",
+        "expected_tab_note_id": "r01-x1234-m1n3t"
+      },
+      {
+        "t_audible_s": 0.60,
+        "manual_factor": 0.5,
+        "expected_pass_index": 0,
+        "expected_stage_label": "Lento",
+        "expected_qstamp": 0.3,
+        "expected_note_id": "r01-x1234-m1n2",
+        "expected_tab_note_id": "r01-x1234-m1n2t"
+      }
+    ]
+  },
+  "golden_mei_reference": {
+    "path": "contracts/mei/golden-routine.mei",
+    "meiversion": "5.1",
+    "content_hash": "sha256:79ba7f3980e4293683918481848408e4f00ccb07e79724be89f2ba473468fccf",
+    "total_duration_s": 600.0,
+    "round_durations_s": [132.0, 408.0, 60.0],
+    "phase_breakdown_pct": { "warmup": 22.0, "core": 68.0, "cooldown": 10.0 }
+  }
+}

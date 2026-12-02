@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://musicgym.app/schemas/consulta.v1.json",
+  "title": "Music Gym Theory Query Contract (consulta.v1)",
+  "description": "Structured intent emitted by local SLM (Ollama) or Gemini for F7 Theory Query. The deterministic music_engine computes every note, enharmonic spelling, interval, and fretboard position.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "op",
+    "acorde",
+    "escala",
+    "nota_origen",
+    "nota_destino",
+    "instrumento",
+    "afinacion",
+    "unresolved"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["consulta.v1"]
+    },
+    "op": {
+      "type": "string",
+      "enum": [
+        "enarmonias",
+        "acorde_notas",
+        "escala_notas",
+        "compatibilidad_acorde_escala",
+        "intervalo",
+        "posiciones_diapason"
+      ]
+    },
+    "acorde": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["raiz", "calidad", "bajo"],
+      "properties": {
+        "raiz": {
+          "type": "string",
+          "enum": [
+            "C", "C#", "Db", "D", "D#", "Eb", "E", "Fb", "E#",
+            "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B", "Cb", "B#"
+          ]
+        },
+        "calidad": {
+          "type": "string",
+          "enum": [
+            "maj", "m", "7", "maj7", "m7", "m7b5", "dim7", "aug", "add9", "7b9", "6", "m6"
+          ]
+        },
+        "bajo": {
+          "type": ["string", "null"],
+          "enum": [
+            null,
+            "C", "C#", "Db", "D", "D#", "Eb", "E", "Fb", "E#",
+            "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B", "Cb", "B#"
+          ]
+        }
+      }
+    },
+    "escala": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["raiz", "tipo"],
+      "properties": {
+        "raiz": {
+          "type": "string",
+          "enum": [
+            "C", "C#", "Db", "D", "D#", "Eb", "E",
+            "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"
+          ]
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "ionian",
+            "dorian",
+            "phrygian",
+            "lydian",
+            "mixolydian",
+            "aeolian",
+            "locrian",
+            "melodic_minor",
+            "harmonic_minor",
+            "diminished_hw",
+            "diminished_wh",
+            "whole_tone",
+            "pentatonic_minor",
+            "pentatonic_major"
+          ]
+        }
+      }
+    },
+    "nota_origen": {
+      "type": ["string", "null"],
+      "enum": [
+        null,
+        "C", "C#", "Db", "D", "D#", "Eb", "E",
+        "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"
+      ]
+    },
+    "nota_destino": {
+      "type": ["string", "null"],
+      "enum": [
+        null,
+        "C", "C#", "Db", "D", "D#", "Eb", "E",
+        "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"
+      ]
+    },
+    "instrumento": {
+      "type": "string",
+      "enum": ["guitar_6", "bass_4"]
+    },
+    "afinacion": {
+      "type": "string",
+      "enum": ["E_standard", "Eb_standard", "D_standard", "drop_D", "bass_4_standard"]
+    },
+    "unresolved": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "enum": [
+          "unsupported_query",
+          "ambiguous_chord",
+          "ambiguous_scale",
+          "out_of_domain"
+        ]
+      }
+    }
+  }
+}
