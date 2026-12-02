@@ -233,7 +233,7 @@ def test_api3_zero_secret_leakage_and_security_headers(
         ("/healthz", {}),
         ("/readyz", {}),
         ("/openapi.json", {}),
-        ("/v1/auth/personas", {}),
+        ("/v1/auth/personas", admin_auth["headers"]),
         ("/v1/admin/ai-config", admin_auth["headers"]),
         ("/v1/admin/telemetry", admin_auth["headers"]),
         ("/v1/admin/audit-log", admin_auth["headers"]),

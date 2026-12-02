@@ -40,6 +40,17 @@ PERSONA_EMAILS = {
     "admin": "admin@musicgym.demo",
 }
 
+PERSONA_PASSWORDS = {
+    "lucia": "Lucia2026!",
+    "laura": "Laura2026!",
+    "tomas": "Tomas2026!",
+    "admin": "Admin2026!",
+    "lucia@musicgym.demo": "Lucia2026!",
+    "laura@musicgym.demo": "Laura2026!",
+    "tomas@musicgym.demo": "Tomas2026!",
+    "admin@musicgym.demo": "Admin2026!",
+}
+
 TENANT_RLS_TABLES = (
     "technical_profile",
     "exercise",
@@ -113,9 +124,10 @@ def assert_matches_schema(payload: dict[str, Any], schema_name: str) -> None:
     )
 
 
-def login_persona(client: httpx.Client, persona_key: str) -> dict[str, Any]:
+def login_persona(client: httpx.Client, persona_key: str, password: str | None = None) -> dict[str, Any]:
     email = PERSONA_EMAILS.get(persona_key, persona_key)
-    resp = client.post("/v1/auth/login", json={"email": email})
+    pwd = password if password is not None else PERSONA_PASSWORDS[persona_key]
+    resp = client.post("/v1/auth/login", json={"identifier": email, "password": pwd})
     assert resp.status_code == 200, f"Login failed for {email}: {resp.status_code} {resp.text}"
     body = resp.json()
     assert body.get("token_type") == "Bearer"

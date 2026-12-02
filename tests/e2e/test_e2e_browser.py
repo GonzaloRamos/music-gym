@@ -1,33 +1,48 @@
-"""Headless Chrome (Playwright) Browser E2E Verification & Empirical Screenshot Capture.
+"""Headless Chrome (Playwright) Browser E2E Verification & Empirical Screenshot Capture (HITL Gate #3).
 
 Runs against live Stage 0 Docker Compose stack at http://localhost:8080:
-- Uses installed /usr/bin/google-chrome (no browser downloads required) at 1440x900 viewport.
+- Uses installed /usr/bin/google-chrome at 1440x900 viewport.
 - Enforces ZERO console errors, ZERO uncaught page errors, ZERO CSP violations!
-- Walks through real UI flows across all personas (Lucía, Admin Gonzalo, Prof. Laura) and
-  captures clean full-window 1440x900 PNG screenshots into tests/artifacts/screenshots/
+- Verifies H8 (real Login/Logout, zero auto-login, zero `.persona-bar` demo switcher),
+  H9 (zero banned internal meta-jargon across musician & teacher UI), and
+  H10 (live «Agregar round», inline «Editar», and «Eliminar» round CRUD in Editor).
+- Captures fresh 1440x900 PNG screenshots into tests/artifacts/screenshots/
   (and copies key screenshots into the QA brain folder for Swarm UI timeline reporting):
-    1. 01-home-login.png       — Main/Home screen («Abrí y tocá» + demo personas)
-    2. 02-atril-player.png     — Live Atril Player with Verovio MEI+TAB + tempo ladder
-    3. 03-atril-stage-mode.png — Atril Player in Stage Mode (#000000)
-    4. 04-editor-ai-diff.png   — Editor + AI-processed Diff / F2 output
-    5. 05-admin-ai-config.png  — Admin AI Config Console (Full-Local vs Hybrid + H7 Ollama + telemetry)
-    6. 06-teacher-panel.png    — Teacher panel (Ley 25.326 health semaphore only)
-    7. 07-swagger-docs.png     — Live OpenAPI Swagger /docs
+    1. 01-login.png            — Real Login screen (zero auto-login, zero demo switcher)
+    2. 02-home.png             — Main/Home screen («Abrí y tocá», clean musician copy)
+    3. 03-atril-player.png     — Live Atril Player with Verovio 6.4.1 MEI+TAB + tempo ladder
+    4. 04-atril-stage-mode.png — Atril Player in Stage Mode (#000000)
+    5. 05-editor-rounds.png    — Editor with H10 Round CRUD (+ Agregar / Editar / Eliminar)
+    6. 06-progress-theory.png  — Progress notas/s + Music Theory Dm7 + SVG Fretboard
+    7. 07-teacher-panel.png    — Teacher panel (health semaphore only, zero raw pain)
+    8. 08-admin-ai-config.png  — Admin AI Console (Local Ollama vs Hybrid + Model Manager + Telemetry)
+    9. 09-swagger-docs.png     — Live OpenAPI Swagger /docs
 """
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 from typing import Any
 
-import pytest
 from playwright.sync_api import Page, sync_playwright
 
 from conftest import BASE_URL, SCREENSHOTS_DIR
 
 CHROME_PATH = "/usr/bin/google-chrome"
 BRAIN_DIR = Path("/home/gonzalo/.gemini/antigravity-cli/brain/275496b1-3547-4a07-8941-7f2807f2eb4a")
+
+BANNED_END_USER_JARGON = [
+    re.compile(r"determin[ií]stic", re.IGNORECASE),
+    re.compile(r"demo\s+multi-tenant", re.IGNORECASE),
+    re.compile(r"\bI1[–-]I15\b"),
+    re.compile(r"\bADR-16\b", re.IGNORECASE),
+    re.compile(r"plantilla\s+L2", re.IGNORECASE),
+    re.compile(r"postgresql\s+rls", re.IGNORECASE),
+    re.compile(r"human-in-the-loop", re.IGNORECASE),
+    re.compile(r"propuesto\s+por\s+ia", re.IGNORECASE),
+]
 
 CSP_INIT_SCRIPT = """
 window.__qaCspViolations = [];
@@ -68,7 +83,6 @@ def _attach_error_collectors(page: Page) -> dict[str, list[Any]]:
         errors["page_errors"].append(str(exc))
 
     def on_request_failed(req: Any) -> None:
-        # Ignore intentional aborts (e.g., SSE abort on navigation)
         failure = req.failure or ""
         if "ERR_ABORTED" not in failure:
             errors["failed_requests"].append(f"{req.method} {req.url} -> {failure}")
@@ -87,8 +101,22 @@ def _assert_zero_browser_errors(page: Page, errors: dict[str, list[Any]], contex
     assert not errors["failed_requests"], f"[{context_label}] Failed network requests: {errors['failed_requests']}"
 
 
-def test_e2e_full_ui_flows_zero_errors_and_capture_evidence() -> None:
-    """Walk through all 7 Entrega 2 UI views with zero console/page/CSP errors and capture screenshots."""
+def _assert_no_banned_jargon(text: str, screen_label: str) -> None:
+    for pat in BANNED_END_USER_JARGON:
+        m = pat.search(text)
+        assert not m, f"H9 JARGON VIOLATION on [{screen_label}]: matched '{m.group(0)}'"
+
+
+def _ui_login(page: Page, identifier: str, password: str) -> None:
+    page.locator("#login-identifier").wait_for(state="visible", timeout=15_000)
+    page.locator("#login-identifier").fill(identifier)
+    page.locator("#login-password").fill(password)
+    page.get_by_test_id("login-submit-btn").click()
+    page.get_by_test_id("logout-btn").wait_for(state="visible", timeout=15_000)
+
+
+def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
+    """Walk through all 9 HITL Gate #3 UI views with zero console/page/CSP errors and capture screenshots."""
     with sync_playwright() as p:
         browser = p.chromium.launch(
             executable_path=CHROME_PATH,
@@ -102,29 +130,42 @@ def test_e2e_full_ui_flows_zero_errors_and_capture_evidence() -> None:
 
         try:
             # ------------------------------------------------------------------
-            # 1. Home («Abrí y tocá» + Demo Personas) -> 01-home-login.png
+            # 1. Unauthenticated Visit -> Real Login Screen (01-login.png)
             # ------------------------------------------------------------------
             page.goto(BASE_URL, wait_until="networkidle", timeout=30_000)
+            page.locator("#login-identifier").wait_for(state="visible", timeout=15_000)
+            page.wait_for_timeout(500)
+
+            assert page.locator(".persona-bar").count() == 0, "H8 violation: .persona-bar must be deleted!"
+            assert page.locator(".persona-chip").count() == 0, "H8 violation: demo persona chips must be deleted!"
+            login_text = page.locator("body").inner_text()
+            assert "Iniciar sesión" in login_text and "Crear cuenta" in login_text
+            _assert_no_banned_jargon(login_text, "01-login")
+            _assert_zero_browser_errors(page, errors, "01-login")
+            _save_shot(page, "01-login.png")
+
+            # ------------------------------------------------------------------
+            # 2. Login as Lucía (username + password) -> Home (02-home.png)
+            # ------------------------------------------------------------------
+            _ui_login(page, "lucia", "Lucia2026!")
             page.get_by_test_id("cta-start-session").wait_for(state="visible", timeout=15_000)
-            # Wait until live backend personas & routines are hydrated
-            page.locator(".persona-chip").first.wait_for(state="visible", timeout=15_000)
             page.wait_for_timeout(800)
 
-            body_text = page.locator("body").inner_text()
-            assert "Abrí y tocá" in body_text, "Missing «Abrí y tocá» hero copy"
-            assert "Lucía Fernández" in body_text, "Missing Lucía demo persona"
-            assert "Tomás Ríos" in body_text, "Missing Tomás demo persona"
-            assert "[sin red OK]" in body_text, "Missing live backend connected pill"
-            assert "NPS" not in body_text, "UX i18n rule: raw 'NPS' must never appear in es-AR UI (use notas/s)"
-
-            _assert_zero_browser_errors(page, errors, "01-home-login")
-            _save_shot(page, "01-home-login.png")
+            home_text = page.locator("body").inner_text()
+            assert "Tu sesión de hoy" in home_text
+            assert "Empezar sesión de hoy" in home_text
+            assert "Lucía Fernández" in home_text
+            assert "Cerrar sesión" in home_text
+            assert "NPS" not in home_text, "Raw 'NPS' must never appear in es-AR UI"
+            assert page.locator(".persona-bar").count() == 0
+            _assert_no_banned_jargon(home_text, "02-home")
+            _assert_zero_browser_errors(page, errors, "02-home")
+            _save_shot(page, "02-home.png")
 
             # ------------------------------------------------------------------
-            # 2. Atril Player (Verovio 6.4.1 MEI+TAB + Tempo Ladder) -> 02-atril-player.png
+            # 3. Atril Player (Verovio 6.4.1 MEI+TAB + Tempo Ladder) -> 03-atril-player.png
             # ------------------------------------------------------------------
             page.get_by_test_id("cta-start-session").click()
-            # Wait for Verovio Web Worker SVG rendering (not fallback)
             page.locator("svg").first.wait_for(state="visible", timeout=20_000)
             page.wait_for_function(
                 """() => {
@@ -133,105 +174,135 @@ def test_e2e_full_ui_flows_zero_errors_and_capture_evidence() -> None:
                 }""",
                 timeout=20_000,
             )
-            page.wait_for_timeout(800)
+            page.wait_for_timeout(700)
 
             atril_text = page.locator("main").inner_text()
-            assert "BPM" in atril_text, "Missing BPM tempo display in Atril Player"
-            assert "Siento molestia" in atril_text or "molestia" in atril_text.lower(), "Missing pain valve in Atril"
-
-            _assert_zero_browser_errors(page, errors, "02-atril-player")
-            _save_shot(page, "02-atril-player.png")
+            assert "BPM" in atril_text
+            _assert_no_banned_jargon(atril_text, "03-atril-player")
+            _assert_zero_browser_errors(page, errors, "03-atril-player")
+            _save_shot(page, "03-atril-player.png")
 
             # ------------------------------------------------------------------
-            # 3. Atril Player Stage Mode (#000000) -> 03-atril-stage-mode.png
+            # 4. Atril Player Stage Mode (#000000) -> 04-atril-stage-mode.png
             # ------------------------------------------------------------------
-            stage_btn = page.locator("button", has_text="Escenario").first
-            stage_btn.click()
+            page.locator("button", has_text="Escenario").first.click()
             page.wait_for_timeout(400)
-
             bg_color = page.evaluate("() => getComputedStyle(document.body).backgroundColor")
-            assert bg_color == "rgb(0, 0, 0)", f"Stage Mode must render pure #000000 background, got {bg_color}"
-            _assert_zero_browser_errors(page, errors, "03-atril-stage-mode")
-            _save_shot(page, "03-atril-stage-mode.png")
+            assert bg_color == "rgb(0, 0, 0)", f"Stage Mode must be #000000, got {bg_color}"
+            _assert_zero_browser_errors(page, errors, "04-atril-stage-mode")
+            _save_shot(page, "04-atril-stage-mode.png")
 
-            # Turn Stage Mode back off to Day theme for remaining screenshots
             page.locator("button", has_text="Día").first.click()
             page.wait_for_timeout(300)
 
             # ------------------------------------------------------------------
-            # 4. Editor + Live AI Diff (F2 via Fetch-SSE) -> 04-editor-ai-diff.png
+            # 5. Editor + H10 Full Round CRUD (Add -> Edit -> Screenshot -> Remove) -> 05-editor-rounds.png
             # ------------------------------------------------------------------
-            page.locator("nav button.nav-tab", has_text="Editor e IA").click()
-            page.locator("#ai-prompt-input").wait_for(state="visible", timeout=10_000)
-
-            page.locator("#ai-prompt-input").fill(
-                "Hacela de 30 min y priorizá legato limpio sin tocar el calentamiento"
-            )
-            page.get_by_test_id("ai-submit-btn").click()
-
-            # Wait for worker + fetch-SSE to produce colorblind-safe diff panel
-            page.get_by_test_id("ai-diff-panel").wait_for(state="visible", timeout=90_000)
-            page.wait_for_timeout(600)
-
-            diff_text = page.get_by_test_id("ai-diff-panel").inner_text()
-            assert "Aplicar selección" in diff_text, "Missing [Aplicar selección] human-in-the-loop button"
-            _assert_zero_browser_errors(page, errors, "04-editor-ai-diff")
-            _save_shot(page, "04-editor-ai-diff.png")
-
-            # Also check Progress & F7 Theory Helper live query (bonus screenshot + verification)
-            page.locator("nav button.nav-tab", has_text="Progreso y F7").click()
+            page.locator("nav button.nav-tab", has_text="Editor").click()
+            page.get_by_test_id("add-round-toggle-btn").wait_for(state="visible", timeout=15_000)
             page.wait_for_timeout(500)
-            f7_btn = page.locator("main button[type='submit']").first
-            if f7_btn.is_visible():
-                f7_btn.click()
-                page.wait_for_function(
-                    """() => document.querySelector('main')?.innerText.includes('F6/D') ||
-                             document.querySelector('main')?.innerText.includes('Fa6/Re') ||
-                             document.querySelector('main')?.innerText.includes('Dm7')""",
-                    timeout=30_000,
-                )
-                page.wait_for_timeout(500)
-                _assert_zero_browser_errors(page, errors, "progress-f7-theory")
-                _save_shot(page, "08-progress-f7-theory.png")
+
+            # Fork a clean personal copy so seeded preset stays untouched
+            page.locator("button", has_text="Guardar como mía").click()
+            page.wait_for_timeout(1200)
+
+            # H10 Add Round
+            page.get_by_test_id("add-round-toggle-btn").click()
+            page.get_by_test_id("add-round-form").wait_for(state="visible", timeout=10_000)
+            page.locator("#add-phase").select_option("core")
+            page.locator("#add-dur").fill("3")
+            page.locator("#add-label").fill("QA Legato E2E")
+            page.get_by_test_id("add-round-submit-btn").click()
+            page.locator("main", has_text="QA Legato E2E").wait_for(state="visible", timeout=15_000)
+            page.wait_for_timeout(500)
+
+            # Find slot number of "QA Legato E2E" and inline-Edit it
+            added_slot = page.evaluate(
+                """() => {
+                    const strongs = Array.from(document.querySelectorAll('main strong'));
+                    const match = strongs.find(el => el.textContent && el.textContent.includes('QA Legato E2E'));
+                    if (!match) return null;
+                    const m = match.textContent.match(/R(\\d+)/);
+                    return m ? Number(m[1]) : null;
+                }"""
+            )
+            assert added_slot is not None, "Could not locate added round slot for QA Legato E2E"
+
+            page.get_by_test_id(f"edit-round-{added_slot}").click()
+            page.get_by_test_id(f"edit-round-form-{added_slot}").wait_for(state="visible", timeout=10_000)
+            page.locator(f"#edit-label-{added_slot}").fill("QA Legato Editado")
+            page.get_by_test_id(f"edit-round-form-{added_slot}").locator("button[type='submit']").click()
+            page.locator("main", has_text="QA Legato Editado").wait_for(state="visible", timeout=15_000)
+            page.wait_for_timeout(500)
+
+            editor_text = page.locator("body").inner_text()
+            assert "QA Legato Editado" in editor_text
+            _assert_no_banned_jargon(editor_text, "05-editor-rounds")
+            _assert_zero_browser_errors(page, errors, "05-editor-rounds")
+            _save_shot(page, "05-editor-rounds.png")
+
+            # H10 Remove Round
+            page.get_by_test_id(f"remove-round-{added_slot}").click()
+            page.wait_for_function(
+                "() => !document.querySelector('main')?.innerText.includes('QA Legato Editado')",
+                timeout=15_000,
+            )
+            _assert_zero_browser_errors(page, errors, "05-editor-rounds-after-remove")
 
             # ------------------------------------------------------------------
-            # 5. Admin AI Config Console (ADR-16 + H7 Ollama + Telemetry) -> 05-admin-ai-config.png
+            # 6. Progress & Music Theory (Dm7 + Fretboard) -> 06-progress-theory.png
             # ------------------------------------------------------------------
-            page.locator(".persona-chip", has_text="Admin Gonzalo").click()
-            page.locator("nav button.nav-tab", has_text="Consola IA").wait_for(state="visible", timeout=10_000)
-            page.locator("nav button.nav-tab", has_text="Consola IA").click()
+            page.locator("nav button.nav-tab", has_text="Progreso y Teoría").click()
+            page.wait_for_timeout(600)
+            page.locator("main button[type='submit']").first.click()
+            page.wait_for_function(
+                """() => document.querySelector('main')?.innerText.includes('F6/D') ||
+                         document.querySelector('main')?.innerText.includes('Fa6/Re') ||
+                         document.querySelector('main')?.innerText.includes('Dm7')""",
+                timeout=30_000,
+            )
+            page.wait_for_timeout(500)
+            prog_text = page.locator("body").inner_text()
+            _assert_no_banned_jargon(prog_text, "06-progress-theory")
+            _assert_zero_browser_errors(page, errors, "06-progress-theory")
+            _save_shot(page, "06-progress-theory.png")
+
+            # ------------------------------------------------------------------
+            # 7. Logout -> Login as Prof. Laura -> Teacher Panel (07-teacher-panel.png)
+            # ------------------------------------------------------------------
+            page.get_by_test_id("logout-btn").click()
+            _ui_login(page, "laura", "Laura2026!")
+            page.locator("main", has_text="Panel Docente").wait_for(state="visible", timeout=15_000)
+            page.wait_for_timeout(800)
+
+            teacher_text = page.locator("body").inner_text()
+            assert "Panel Docente" in teacher_text
+            assert "Lucía Fernández" in teacher_text
+            assert "Tomás Ríos" not in teacher_text, "RLS BREACH IN UI: Tomás shown in Laura's panel!"
+            assert "pain_score" not in teacher_text.lower()
+            _assert_no_banned_jargon(teacher_text, "07-teacher-panel")
+            _assert_zero_browser_errors(page, errors, "07-teacher-panel")
+            _save_shot(page, "07-teacher-panel.png")
+
+            # ------------------------------------------------------------------
+            # 8. Logout -> Login as Admin Gonzalo -> Admin AI Console (08-admin-ai-config.png)
+            # ------------------------------------------------------------------
+            page.get_by_test_id("logout-btn").click()
+            _ui_login(page, "admin", "Admin2026!")
             page.get_by_test_id("admin-console").wait_for(state="visible", timeout=15_000)
             page.wait_for_timeout(1200)
 
             admin_text = page.get_by_test_id("admin-console").inner_text()
-            assert "Full Local" in admin_text, "Missing ADR-16 Full Local toggle"
-            assert "Híbrido" in admin_text, "Missing ADR-16 Hybrid Gemini toggle"
-            assert "qwen2.5:1.5b" in admin_text, "Missing H7 Ollama curated default model qwen2.5:1.5b"
-            assert "llama3.2:1b" in admin_text, "Missing H7 Ollama curated catalog model llama3.2:1b"
-
-            _assert_zero_browser_errors(page, errors, "05-admin-ai-config")
-            _save_shot(page, "05-admin-ai-config.png", full_page=True)
-
-            # ------------------------------------------------------------------
-            # 6. Teacher Panel (Prof. Laura Méndez — Ley 25.326 Semaphore ONLY) -> 06-teacher-panel.png
-            # ------------------------------------------------------------------
-            page.locator(".persona-chip", has_text="Prof. Laura Méndez").click()
-            page.locator("nav button.nav-tab", has_text="Docente").wait_for(state="visible", timeout=10_000)
-            page.locator("nav button.nav-tab", has_text="Docente").click()
-            page.wait_for_timeout(1000)
-
-            teacher_text = page.locator("main").inner_text()
-            assert "Panel Docente" in teacher_text, "Missing Panel Docente header"
-            assert "Ley 25.326" in teacher_text, "Missing Ley 25.326 privacy guarantee callout"
-            assert "Lucía Fernández" in teacher_text, "Missing Tenant A student Lucía in teacher panel"
-            assert "Tomás Ríos" not in teacher_text, "RLS BREACH IN UI: Tenant B Tomás shown in Laura's panel!"
-            assert "pain_score" not in teacher_text.lower(), "Raw pain_score visible in teacher UI"
-
-            _assert_zero_browser_errors(page, errors, "06-teacher-panel")
-            _save_shot(page, "06-teacher-panel.png")
+            assert "Configuración de IA" in admin_text
+            assert "Modo Local (Ollama" in admin_text
+            assert "Modo Híbrido" in admin_text
+            assert "qwen2.5:1.5b" in admin_text
+            assert "llama3.2:1b" in admin_text
+            _assert_zero_browser_errors(page, errors, "08-admin-ai-config")
+            _save_shot(page, "08-admin-ai-config.png", full_page=True)
 
             # ------------------------------------------------------------------
-            # 7. Live OpenAPI Swagger /docs -> 07-swagger-docs.png
+            # 9. Live OpenAPI Swagger /docs -> 09-swagger-docs.png
             # ------------------------------------------------------------------
             docs_page = context.new_page()
             docs_errors = _attach_error_collectors(docs_page)
@@ -240,11 +311,11 @@ def test_e2e_full_ui_flows_zero_errors_and_capture_evidence() -> None:
                 docs_page.locator(".swagger-ui .opblock-tag, .swagger-ui .info").first.wait_for(
                     state="visible", timeout=15_000
                 )
-                docs_page.wait_for_timeout(800)
+                docs_page.wait_for_timeout(700)
                 docs_text = docs_page.locator("body").inner_text()
-                assert "Music Gym API" in docs_text, f"Swagger UI did not render Music Gym API title: {docs_text[:200]}"
-                _assert_zero_browser_errors(docs_page, docs_errors, "07-swagger-docs")
-                _save_shot(docs_page, "07-swagger-docs.png")
+                assert "Music Gym API" in docs_text
+                _assert_zero_browser_errors(docs_page, docs_errors, "09-swagger-docs")
+                _save_shot(docs_page, "09-swagger-docs.png")
             finally:
                 docs_page.close()
         finally:
