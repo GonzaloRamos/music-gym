@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Music Gym — Expediente técnico · Entrega 2 (UTN FRBA)</title>
+<meta name="author" content="Gonzalo Ramos">
+<meta name="description" content="Aplicación Real, Repositorio y Auditoría de Silicio de Music Gym — Entrega 2 UTN FRBA Nivel 2.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============================================================ PORTADA (PÁGINA 1) -->
+<section class="cover">
+  <img class="banner" src="assets/utn-banner.png" alt="Centro de e-Learning UTN BA">
+  <div class="inst">Universidad Tecnológica Nacional · FRBA · Centro de e-Learning</div>
+  <div class="course">Curso de Inteligencia Artificial para Programadores · Trabajo de Fin de Ciclo</div>
+  <div class="kind">Entrega 2 · Aplicación Real, Repositorio y Auditoría de Silicio</div>
+  <div class="title">Music Gym</div>
+  <div class="subtitle">Entrenamiento instrumental por rutinas cronometradas con partitura y tablatura en tiempo real (MEI 5.1 + Verovio), motor musical determinístico e IA híbrida o 100&nbsp;% local</div>
+  <div class="doc"><b>Nivel 2: Desarrollo de Software en Co-Work</b> · borrador v1 pre-despliegue Gate #4 (434 pruebas automatizadas en verde)</div>
+
+  <div class="access-box">
+    <h3>Tabla Obligatoria de Acceso Directo (Primera Página)</h3>
+    <table class="compact">
+      <thead><tr><th style="width:28%">Recurso Obligatorio</th><th style="width:36%">URL / Enlace Directo</th><th>Criterio de Auditoría Docente</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>Repositorio de Código (GitHub)</b></td>
+          <td><a href="https://github.com/GonzaloRamos/music-gym">https://github.com/GonzaloRamos/music-gym</a></td>
+          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 13+ commits cronológicos (<code>da96030</code> a <code>4e42e41</code>+).</td>
+        </tr>
+        <tr>
+          <td><b>Aplicación en Vivo (Producción)</b></td>
+          <td><span class="badge warn">Pendiente Gate #4</span> <code>https://&lt;dominio-produccion&gt;</code></td>
+          <td>Despliegue HTTPS activo en PaaS al cierre de Gate #4. Validado localmente en <code>http://localhost:8080</code> (Docker Compose).</td>
+        </tr>
+        <tr>
+          <td><b>Consola / Swagger / Salud</b></td>
+          <td><span class="badge warn">Pendiente Gate #4</span> <code>/docs</code> · <code>/readyz</code></td>
+          <td>OpenAPI 3.1 interactivo (35 endpoints), panel Admin IA/FinOps y telemetría estructurada en vivo.</td>
+        </tr>
+        <tr>
+          <td><b>Video Demo (Opcional)</b></td>
+          <td>No requerido (acceso directo en vivo)</td>
+          <td>Reservado únicamente ante restricciones insalvables de firewall en defensa.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="motif"><!--#svg figures/portada--></div>
+
+  <div class="meta">
+    <div>
+      <div class="lbl">Autor y responsable humano</div>
+      <div class="val">Gonzalo Ramos <span>· Arquitecto de Software Senior</span></div>
+      <div class="val" style="margin-top:1.5mm"><span>Desarrollado en co-work con orquestador y agentes especialistas IA (bitácora verificable SHA-256 <code>{{hash:cowork}}</code>)</span></div>
+    </div>
+    <div>
+      <div class="lbl">Lugar y fecha</div>
+      <div class="val">Buenos Aires, diciembre de 2026</div>
+      <div class="lbl" style="margin-top:1.5mm">Versión</div>
+      <div class="val">2.0-draft1 <span>· listo para URLs Gate #4</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ FICHA TÉCNICA E ÍNDICE -->
+<section class="newpage">
+<h1>Portada formal y ficha técnica</h1>
+<table class="ficha">
+  <thead><tr><th>Campo de Ficha Técnica</th><th>Especificación del Equipo</th></tr></thead>
+  <tbody>
+    <tr><td>Nombre del Proyecto</td><td><b>Music Gym</b>: plataforma web (PWA) de entrenamiento instrumental por rutinas cronometradas con partitura/tablatura sincronizada en tiempo real (MEI 5.1 + Verovio 6.4.1), motor determinístico e IA híbrida/local.</td></tr>
+    <tr><td>Integrantes y Roles</td><td>
+      <table class="team">
+        <tr><td>Gonzalo Ramos</td><td>Arquitecto de Software Senior · líder del proyecto · responsable humano de todas las decisiones (Negocio, Lógica, Datos, UX, Cómputo) y prueba con usuario real</td></tr>
+        <tr><td>Orquestador Swarm (IA)</td><td>Coordinación de fases, compuertas HITL (Gates #1–#4) y conciliación de contratos</td></tr>
+        <tr><td>Agentes Especialistas (IA)</td><td><b>Datos/Dominio</b> (<code>contracts-architect</code>, <code>music-mei-engine</code>), <b>Lógica</b> (<code>backend-ai</code>), <b>UX</b> (<code>frontend-ux</code>), <b>Cómputo/SRE</b> (<code>infra-sec</code>), <b>QA Adversarial</b> (<code>qa-verifier</code>) y <b>Documentación</b> (<code>docs-hitl</code>)</td></tr>
+      </table>
+    </td></tr>
+    <tr><td>Área / Dominio de Aplicación</td><td>Educación musical (EdTech / MusicTech): práctica deliberada y entrenamiento técnico instrumental para guitarra (y rutina base de bajo).</td></tr>
+    <tr><td>Organización Destinataria</td><td><b>Music Gym</b>, emprendimiento propio (PyME tecnológica en formación, Argentina). Usuarios: músicos individuales, profesores particulares y escuelas de música.</td></tr>
+    <tr><td>Resumen Ejecutivo (Abstract)</td><td>
+      <div id="abstract">
+        <p>Music Gym transforma la práctica instrumental en rutinas cronometradas de gimnasio: cada sesión encadena entrada en calor (22&nbsp;%), núcleo técnico (68&nbsp;%) y vuelta a la calma (10&nbsp;%) como una sola pieza musical con partitura y tablatura sincronizadas en pantalla, metrónomo de precisión de muestra y progresión medida en notas por segundo limpias.</p>
+        <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 434 pruebas automatizadas y auditoría adversarial independiente. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
+        <p>Las pruebas con usuario real guiaron cuatro iteraciones de producto (H8–H11): autenticación obligatoria con PBKDF2-SHA256, eliminación de jerga técnica en pantallas finales, edición CRUD completa de rounds y selección directa al atril sin scroll.</p>
+      </div>
+    </td></tr>
+  </tbody>
+</table>
+
+<h2>Índice del expediente</h2>
+<div class="toc">
+  <div class="row l1"><span>Portada formal, ficha técnica y resumen ejecutivo</span><span class="lead"></span><span class="pg">{{pg:ficha}}</span></div>
+  <div class="row l1"><span>Sección 1 · Arquitectura técnica definitiva y modelo UML</span><span class="lead"></span><span class="pg">{{pg:s1}}</span></div>
+  <div class="row l1"><span>Sección 2 · Stack tecnológico justificado</span><span class="lead"></span><span class="pg">{{pg:s2}}</span></div>
+  <div class="row l1"><span>Sección 3 · Evidencia empírica de silicio</span><span class="lead"></span><span class="pg">{{pg:s3}}</span></div>
+  <div class="row l2"><span>3.1 Capturas de pantalla del Frontend</span><span class="lead"></span><span class="pg">{{pg:s31}}</span></div>
+  <div class="row l2"><span>3.2 Trazas de terminal y logs de producción</span><span class="lead"></span><span class="pg">{{pg:s32}}</span></div>
+  <div class="row l1"><span>Sección 4 · Evaluación UX/UI, heurísticas de Nielsen y prueba con usuario real</span><span class="lead"></span><span class="pg">{{pg:s4}}</span></div>
+  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H11)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
+  <div class="row l1"><span>Sección 5 · Log de ciberseguridad OWASP (implementado en código)</span><span class="lead"></span><span class="pg">{{pg:s5}}</span></div>
+  <div class="row l1"><span>Sección 6 · Registro crítico de Co-Work en el desarrollo</span><span class="lead"></span><span class="pg">{{pg:s6}}</span></div>
+  <div class="row l1"><span>Sección 7 · Parte 2: IA Local en tu proyecto (LLMs / SLMs) + Bonus Ollama</span><span class="lead"></span><span class="pg">{{pg:s7}}</span></div>
+  <div class="row l1"><span>Sección 8 · Matriz de evaluación final (rúbrica UTN)</span><span class="lead"></span><span class="pg">{{pg:s8}}</span></div>
+</div>
+
+<div class="callout petrol" style="margin-top:6pt">
+  <p><span class="t">Cuentas precargadas para auditoría docente:</span> Músico Tenant A <code>lucia</code> / <code>Lucia2026!</code> · Docente Tenant A <code>laura</code> / <code>Laura2026!</code> · Músico Tenant B (aislamiento RLS) <code>tomas</code> / <code>Tomas2026!</code> · Administrador IA/FinOps <code>admin</code> / <code>Admin2026!</code>. También está habilitado el registro de nuevas cuentas con tenant personal aislado.</p>
+</div>
+</section>
+
+<!-- ============================================================ SECCIÓN 1 -->
+<section class="newpage">
+<h1>SECCIÓN 1 · ARQUITECTURA TÉCNICA DEFINITIVA Y MODELO UML</h1>
+<p>El sistema implementa la arquitectura híbrida consolidada en la Entrega 1 con dos evoluciones explícitas decididas por el arquitecto humano en Etapa 0: <b>ADR-15</b> (motor musical canónico en Python + espejo liviano en TypeScript validados contra vectores dorados compartidos, posponiendo Rust/WASM a Etapa 1) y <b>ADR-16</b> (Gateway de IA multi-modo con conmutación en vivo entre <i>Full Local Ollama</i> y <i>Híbrido Gemini → Ollama → L2</i>, más gestor dinámico de modelos H7).</p>
+
+<figure>
+  <!--#svg diagrams/arquitectura-prod-->
+  <figcaption><b>Figura 1 · Arquitectura técnica definitiva en producción (Etapa 0).</b> Separación estricta entre inferencia probabilística (Gemini / Ollama) y cálculo determinístico (<code>music_engine</code> + MEI 5.1), con aislamiento multi-tenant por Row-Level Security en PostgreSQL 16.</figcaption>
+</figure>
+
+<figure>
+  <!--#svg diagrams/secuencia-prod-->
+  <figcaption><b>Figura 2 · Diagrama UML de secuencia: generación asistida por IA y manejo de fallos.</b> Incluye tickets SSE de un solo uso, redacción PII, cascada ADR-16 con circuit breakers, Kill Switch instantáneo y validación determinística de <code>plan.v1</code> + <code>I1–I15</code>.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================================ SECCIÓN 2 -->
+<section class="newpage">
+<h1>SECCIÓN 2 · STACK TECNOLÓGICO JUSTIFICADO</h1>
+<p>Cada componente fue seleccionado priorizando reproducibilidad en un único host (Etapa 0), latencia sub-milisegundo en el audio del atril, garantías ACID + RLS en la base de datos y cero dependencia obligatoria de servicios cloud pagos.</p>
+
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:24%">Tecnología Seleccionada</th><th>Justificación Técnica (Por qué esta y no otra)</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>Frontend</b></td>
+      <td>React 19 + TypeScript + Vite 6 (PWA) + Verovio 6.4.1 WASM + AudioWorklet + DOMPurify</td>
+      <td>Se descartó Streamlit/Flutter web porque el atril requiere sincronización de cursor SVG a 60&nbsp;fps contra el timemap de Verovio y un reloj de audio con precisión de muestra (<code>AudioWorklet</code>) que funcione 100&nbsp;% offline con IndexedDB. El bundle compilado pesa 115&nbsp;KB gzip y cumple CSP estricta.</td>
+    </tr>
+    <tr>
+      <td><b>Backend</b></td>
+      <td>Python 3.12 + FastAPI + Uvicorn + Worker asíncrono + Motor <code>music_engine</code> (ADR-15)</td>
+      <td>FastAPI ofrece validación Pydantic v2 nativa, contratos OpenAPI 3.1 automáticos (<code>/docs</code>), streaming SSE nativo para jobs y descargas Ollama, e integración directa con el motor musical canónico en Python (348 pruebas) sin la sobrecarga de mantener doble toolchain Rust/WASM en Etapa 0.</td>
+    </tr>
+    <tr>
+      <td><b>Base de Datos</b></td>
+      <td>PostgreSQL 16 + <code>pgvector</code> + tablas <code>UNLOGGED</code> (sin Redis en Etapa 0)</td>
+      <td>Un único motor relacional ACID brinda <code>ENABLE/FORCE ROW LEVEL SECURITY</code> sobre las 13 tablas de negocio, cola transaccional <code>FOR UPDATE SKIP LOCKED</code>, búsqueda vectorial y estado efímero (<code>ai_runtime_config</code>, <code>rate_limit_bucket</code>, <code>circuit_breaker_state</code>) sin operar ni pagar Redis ni MongoDB/ChromaDB aparte.</td>
+    </tr>
+    <tr>
+      <td><b>Modelo de IA</b></td>
+      <td>Híbrido: Google Gemini (<code>gemini-2.5-flash</code> / <code>flash-lite</code>) + Local: Ollama (<code>qwen2.5:1.5b</code>)</td>
+      <td>Gemini ofrece bajo costo por millón de tokens y salida JSON estructurada rápida en la nube; Ollama con <code>qwen2.5:1.5b</code> (0,92&nbsp;GB) corre en CPU estándar (14&nbsp;GB RAM sin GPU) a USD&nbsp;0,00 y cero egreso de datos. El panel Admin (ADR-16 + H7) permite conmutar ambos modos y descargar SLMs curados en vivo.</td>
+    </tr>
+    <tr>
+      <td><b>Orquestación</b></td>
+      <td>Código propio (<code>AI Gateway</code> en Python, contratos JSON Schema <code>plan.v1</code> / <code>consulta.v1</code>)</td>
+      <td>Se descartó LangChain/n8n para evitar dependencias infladas y cajas negras. El gateway propio controla exactamente timeouts, redacción PII previa, circuit breakers por modelo, registro de costo en <code>ai_cost_ledger</code>, Kill Switch y degradación en 4 niveles (<code>L0 → L1 → L2 → L3</code>).</td>
+    </tr>
+    <tr>
+      <td><b>Despliegue / Hosting</b></td>
+      <td>Docker Compose endurecido (5 servicios) + Caddy 2 reverse proxy + despliegue PaaS HTTPS (Gate #4)</td>
+      <td>Docker Compose garantiza paridad exacta entre desarrollo, auditoría QA y producción (incluyendo perfil opcional <code>--profile ollama</code>). Caddy aporta TLS automático, cabeceras de seguridad (CSP diferenciada para <code>/docs</code>), compresión y soporte SSE sin buffering.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout det">
+  <p><span class="t">Validación de calidad del stack:</span> El repositorio ejecuta <b>434 pruebas automatizadas</b> sin fallos: 348 en <code>engine/</code> (generadores, Viterbi, <code>I1–I15</code>, MEI 5.1 y CRUD de rounds), 42 en <code>backend/</code> (35 rutas, PBKDF2-SHA256, RLS, Gateway ADR-16 y Gestor Ollama), 18 en <code>frontend/</code> (paridad TS, anti-jerga H9, CRUD H10 y selector H11) y 26 pruebas adversariales/E2E en vivo en <code>tests/</code>.</p>
+</div>
+</section>
+
+<!-- ============================================================ SECCIÓN 3 -->
+<section class="newpage">
+<h1>SECCIÓN 3 · EVIDENCIA EMPÍRICA DE SILICIO (OBLIGATORIO)</h1>
+
+<h2><span class="num">3.1</span> Capturas de pantalla del Frontend</h2>
+<p>Capturas reales tomadas mediante Chrome Headless 158 (<code>1440×900</code>) sobre el stack Docker en vivo (<code>0 errores de consola</code>, <code>0 violaciones CSP</code>, <code>0 requests fallidos</code>). Las pantallas de usuario final cumplen el criterio comercial H9 (sin jerga interna de ingeniería).</p>
+
+<div class="shot-grid">
+  <div class="shot">
+    <img src="screenshots/01-login.png" alt="Pantalla de Login">
+    <div class="cap"><b>Captura 1 · Login y registro real (H8 / OWASP API2).</b> Autenticación obligatoria usuario/correo + contraseña (PBKDF2-SHA256), sin barra de demo ni auto-login.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/02-home.png" alt="Pantalla principal Inicio">
+    <div class="cap"><b>Captura 2 · Inicio del músico (Lucía).</b> Selección de rutina cronometrada, duración objetivo y acceso directo al atril y editor.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/03-atril-player.png" alt="Atril Verovio MEI y TAB">
+    <div class="cap"><b>Captura 3 · Flujo central: Atril interactivo.</b> Render real MEI 5.1 en doble pentagrama (partitura + tablatura) vía Verovio 6.4.1 con metrónomo y controles de tempo.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/05-editor-rounds.png" alt="Editor CRUD de rounds">
+    <div class="cap"><b>Captura 4 · Editor de rutinas con CRUD de rounds (H10).</b> Agregar, editar y eliminar rounds con regeneración automática de la pieza MEI 5.1 y deshacer.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/06-progress-theory.png" alt="Progreso y consulta teórica Dm7">
+    <div class="cap"><b>Captura 5 · Salida procesada: Progreso y Teoría Musical.</b> Evolución en notas/s limpias y diagrama interactivo de mástil para consultas de acordes (<code>Dm7</code>).</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/08-admin-ai-config.png" alt="Consola Admin IA y Ollama">
+    <div class="cap"><b>Captura 6 · Consola Admin (ADR-16 + H7).</b> Conmutador Modo Local (Ollama) vs. Híbrido (Gemini), Gestor de Modelos Ollama, FinOps y Kill Switch.</div>
+  </div>
+</div>
+
+<h2 class="pb"><span class="num">3.2</span> Trazas de terminal y logs de producción</h2>
+<p>Extracto real de <code>tests/artifacts/live_telemetry_logs.txt</code> capturado contra el stack en ejecución (<code>2026-12-02T22:27:18Z</code>). Demuestra payloads JSON con código HTTP <code>200</code>, tiempos en milisegundos, trazabilidad por <code>trace_id</code>, cascada ADR-16, circuit breaker, Kill Switch y telemetría de tokens/costo.</p>
+
+<pre>=== GET /readyz (HTTP 200) ===
+{
+  "status": "ready", "db": "ok", "engine_version": "1.0.0",
+  "ai_execution_mode": "hybrid_gemini", "ollama_reachable": true, "effective_level": "L1"
+}
+
+=== GET /v1/admin/ai-config (HTTP 200) ===
+{
+  "schema_version": "ai_config.v1", "execution_mode": "hybrid_gemini",
+  "active_ollama_model": "qwen2.5:1.5b", "gemini_primary_model": "gemini-2.5-flash",
+  "gemini_fallback_model": "gemini-2.5-flash-lite", "kill_switch_active": false,
+  "monthly_budget_usd": 10.0, "daily_budget_usd": 1.0, "ollama_reachable": true,
+  "active_fallback_chain": ["gemini:gemini-2.5-flash", "gemini:gemini-2.5-flash-lite", "ollama:qwen2.5:1.5b", "deterministic:l2-template"]
+}
+
+=== Logs estructurados de producción (docker compose logs api worker) ===
+api-1    | INFO: 172.18.0.1:0 - "POST /v1/routines:generate HTTP/1.1" 202 Accepted
+api-1    | {"event_type":"http_request","trace_id":"688e93738e824fa194bc63683801425c","http_status":200,"latency_ms":9,"path":"/v1/jobs/b2b09a86-...","method":"GET"}
+api-1    | {"event_type":"ai_call","trace_id":"4fb59bb2d4de406f8e6ec17c48e6dcd2","http_status":200,"latency_ms":0,"provider":"deterministic","model":"l2-template","function":"F7","execution_mode":"hybrid_gemini","fallback_chain_trace":[{"tier":"deterministic:l2-template","outcome":"forced","reason":"kill_switch_active"}],"tokens_in":0,"tokens_out":0,"cost_usd":0.0,"data_egress":false,"degraded":true}
+api-1    | INFO: 172.18.0.1:0 - "POST /v1/theory:query HTTP/1.1" 200 OK
+api-1    | {"event_type":"http_request","trace_id":"566e157e1ddf43f7b670137b048c1322","http_status":403,"latency_ms":0,"path":"/v1/admin/ollama/models","method":"GET"}
+worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856","http_status":200,"latency_ms":0,"provider":"deterministic","model":"l2-template","function":"F1","execution_mode":"hybrid_gemini","fallback_chain_trace":[{"tier":"gemini:gemini-2.5-flash","outcome":"failed","reason":"missing_gemini_api_key","http_status":503,"latency_ms":0},{"tier":"ollama:qwen2.5:1.5b","outcome":"skipped","reason":"circuit_open","state":"open"},{"tier":"deterministic:l2-template","outcome":"fallback","reason":"circuit_open:ollama:qwen2.5:1.5b"}],"tokens_in":0,"tokens_out":0,"cost_usd":0.0,"data_egress":false}</pre>
+
+<div class="shot-grid">
+  <div class="shot">
+    <img src="screenshots/07-teacher-panel.png" alt="Panel Docente">
+    <div class="cap"><b>Captura 7 · Panel Docente (Prof. Laura).</b> Asignación de rutinas y semáforo agregado de salud sin exponer notas privadas de dolor del alumno.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/09-swagger-docs.png" alt="OpenAPI Swagger Docs">
+    <div class="cap"><b>Captura 8 · Documentación OpenAPI 3.1 (<code>/docs</code>).</b> 35 endpoints interactivos servidos tras Caddy con CSP dedicada y cero errores de consola.</div>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ SECCIÓN 4 -->
+<section class="newpage">
+<h1>SECCIÓN 4 · EVALUACIÓN UX/UI Y HEURÍSTICAS DE NIELSEN</h1>
+
+<h2><span class="num">4.1</span> Matriz de heurísticas de Nielsen contrastadas</h2>
+<table>
+  <thead><tr><th style="width:27%">Heurística de Nielsen</th><th style="width:11%" class="c">¿Cumple?</th><th>Evidencia Verificable en el Sistema</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>1. Visibilidad del estado del sistema</b></td>
+      <td class="c"><span class="badge ok">Sí</span></td>
+      <td>Barra de progreso SSE en tiempo real durante generación de rutinas y descargas Ollama (<code>POST /v1/admin/ollama/pull</code>), indicador de modo offline discreto, temporizador de round y cursor sincronizado en Verovio.</td>
+    </tr>
+    <tr>
+      <td><b>2. Coincidencia con el mundo real</b></td>
+      <td class="c"><span class="badge ok">Sí</span></td>
+      <td>Vocabulario puramente musical en español rioplatense (<i>Atril</i>, <i>Entrada en calor</i>, <i>Núcleo</i>, <i>Vuelta a la calma</i>, <i>Limpio/Casi/Sucio</i>). Tras H9, cero jerga técnica ni trazas crudas de Python expuestas al músico.</td>
+    </tr>
+    <tr>
+      <td><b>3. Control y libertad del usuario</b></td>
+      <td class="c"><span class="badge ok">Sí</span></td>
+      <td>Botón <b>Deshacer</b> en el Editor de rounds, cierre de sesión explícito, bloqueo/desbloqueo de rounds individuales, pausa/reinicio del metrónomo y modo Escenario (<code>#000000</code>) activable con un clic o atajo.</td>
+    </tr>
+    <tr>
+      <td><b>5. Prevención de errores</b></td>
+      <td class="c"><span class="badge ok">Sí</span></td>
+      <td>Validación previa de duración (1–15&nbsp;min), bloqueo visual del botón «Eliminar» cuando un round está bloqueado o es el único de su fase, tope de 600 caracteres en objetivos de IA y regex allowlist antes de invocar Ollama.</td>
+    </tr>
+    <tr>
+      <td><b>7. Flexibilidad y eficiencia de uso</b></td>
+      <td class="c"><span class="badge ok">Sí</span></td>
+      <td>Atajos de teclado/pedal en el Atril, calibración rápida por rampa de tempo y mejora H11 (selector rápido above-the-fold + 1 clic «Tocar en Atril» + cambio de rutina sin salir del Atril).</td>
+    </tr>
+    <tr>
+      <td><b>9. Ayuda para reconocer y recuperar errores</b></td>
+      <td class="c"><span class="badge ok">Sí</span></td>
+      <td>Mensajes claros en español con <code>role="alert"</code> (RFC 9457), degradación transparente si falla Gemini/Ollama sin interrumpir la práctica y cola local IndexedDB que re-sincroniza al recuperar conexión.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2><span class="num">4.2</span> Prueba con usuario real (Human-in-the-Loop)</h2>
+<p>El 2 de diciembre de 2026 entre las 19:05 y 19:35 ART, <b>Gonzalo Ramos</b> (guitarrista y usuario piloto real) operó el sistema desplegado en vivo sobre Chrome real (<code>http://localhost:8080</code>) recorriendo los flujos de Inicio, Atril, Editor, Progreso/Teoría y Administración. Sus cuatro observaciones textuales dispararon mejoras verificadas con pruebas de regresión:</p>
+
+<table class="compact">
+  <thead><tr><th style="width:7%">ID</th><th style="width:45%">Feedback textual del usuario real</th><th>Cambio implementado y verificación</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>H8</b></td>
+      <td><i>«El modo demo esta bien, pero no parece un producto final sino, exactamente eso una demo. Prefiero que tenga panel de login con contraseña / usuario y que cada usuario ya me cargue el perfil correspondiente.»</i></td>
+      <td>Se eliminó auto-login y barra de personas; nueva pantalla <code>LoginView.tsx</code> (Iniciar sesión / Crear cuenta / Cerrar sesión) + contraseñas obligatorias PBKDF2-SHA256 + <code>401</code> uniforme (<code>06abbef</code>, <code>0be8195</code>).</td>
+    </tr>
+    <tr>
+      <td><b>H9</b></td>
+      <td><i>«También hay mucho texto de "esto es deterministico", "esto es IA": en un producto final no vas a tener ese tipo de aclaracion.»</i></td>
+      <td>Se removió toda jerga interna (<code>determinístico</code>, <code>ADR-16</code>, <code>I1–I15</code>, <code>L2</code>, <code>RLS</code>) en 11 pantallas finales + prueba automática anti-jerga en Vitest y Chrome E2E (<code>06abbef</code>).</td>
+    </tr>
+    <tr>
+      <td><b>H10</b></td>
+      <td><i>«Necesito tambien alguna mana de poder editar y agregar rounds a las rutinas»</i></td>
+      <td>CRUD completo de rounds (<code>add_round</code>, <code>edit_round</code>, <code>remove_round</code>) en motor, API y Editor con regeneración automática MEI 5.1 y guardas <code>422</code> (<code>06abbef</code>, <code>0be8195</code>).</td>
+    </tr>
+    <tr>
+      <td><b>H11</b></td>
+      <td><i>«Tiene que ser mas user friendly la cuestión de seleccionar una practica e ir al atril. En este momento el scroll lo hace tedioso.»</i></td>
+      <td>Cabecera compacta above-the-fold, filtros de duración, botón directo <b>«Tocar en Atril»</b> en 1 clic por tarjeta y selector de rutina in-place dentro del Atril y Editor (Nielsen #7 y #8; <code>c1f39a2</code>, <code>4e42e41</code>).</td>
+    </tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============================================================ SECCIÓN 5 -->
+<section class="newpage">
+<h1>SECCIÓN 5 · LOG DE CIBERSEGURIDAD OWASP</h1>
+<p>Todas las contramedidas listadas están <b>implementadas en código</b> y verificadas automáticamente en la suite adversarial independiente <code>tests/test_owasp_llm.py</code>, <code>tests/test_rls_isolation.py</code> y <code>tests/test_round_crud_h10.py</code> (20 pruebas de seguridad 100&nbsp;% en verde).</p>
+
+<table>
+  <thead><tr><th style="width:22%">Riesgo Identificado</th><th style="width:15%">Tipo / Estándar</th><th>Medida Implementada en Código y Evidencia</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>Inyección de Prompt (Prompt Injection)</b></td>
+      <td><b>OWASP LLM01</b></td>
+      <td>Delimitadores XML en el input del usuario, tope estricto de 600 caracteres (<code>422</code>), esquema cerrado <code>plan.v1</code> con <code>additionalProperties: false</code> y prohibición de emitir BPM, segundos o trastes numéricos. Validado contra batería de inyecciones en <code>test_owasp_llm.py</code>.</td>
+    </tr>
+    <tr>
+      <td><b>Fuga de Privacidad / PII y Datos de Salud</b></td>
+      <td><b>OWASP LLM02</b><br>Ley 25.326 / GDPR</td>
+      <td>Redacción automática de correos, teléfonos, DNI y menciones de dolor antes de cualquier llamada a LLM externo (<code>backend/app/ai/redaction.py</code>). El reporte de dolor permanece en el dispositivo salvo consentimiento explícito; el docente recibe únicamente un semáforo agregado.</td>
+    </tr>
+    <tr>
+      <td><b>Autenticación Rota y Enumeración de Usuarios</b></td>
+      <td><b>OWASP API2</b></td>
+      <td>Implementado tras H8: contraseñas obligatorias con PBKDF2-SHA256 (100.000 iteraciones + sal aleatoria + <code>hmac.compare_digest</code>), hash dummy en usuarios inexistentes para evitar timing attacks, error <code>401</code> uniforme, tickets SSE de un solo uso (<code>?ticket=</code>) y cierre de <code>/v1/auth/personas</code> a <code>platform_admin</code>.</td>
+    </tr>
+    <tr>
+      <td><b>Exposición de Secretos y Fuga Cross-Tenant</b></td>
+      <td><b>OWASP API3</b></td>
+      <td>Secretos fuera de Git (<code>.env</code> en <code>.gitignore</code>), escaneo automático en código y bundle compilado (<code>./infra/scripts/secret_scan.sh</code>), y aislamiento estricto por PostgreSQL 16 <code>ENABLE + FORCE ROW LEVEL SECURITY</code> sobre las 13 tablas de negocio con rol <code>mgym_app</code> sin <code>BYPASSRLS</code> (HTTP <code>404</code> verificado entre Lucía y Tomás).</td>
+    </tr>
+    <tr>
+      <td><b>Denegación de Servicio por Cuota / Costo (DoS)</b></td>
+      <td><b>OWASP API4</b></td>
+      <td>Rate limiting en PostgreSQL (<code>rate_limit_bucket</code>) respondiendo <code>429</code> + <code>Retry-After</code>, topes diario/mensual en USD (<code>ai_cost_ledger</code>), circuit breakers por modelo, allowlist regex + lock único en <code>POST /v1/admin/ollama/pull</code> y bitácora <code>audit_log</code> inmutable con cadena SHA-256.</td>
+    </tr>
+    <tr>
+      <td><b>Ataques XXE / XSS en Partituras XML</b></td>
+      <td><b>OWASP A03 / A05</b></td>
+      <td>Parseo XML con <code>defusedxml</code> (bloquea <code>&lt;!DOCTYPE&gt;</code> y entidades externas), rechazo de <code>&lt;svg&gt;</code>/<code>&lt;graphic&gt;</code>/<code>&lt;fig&gt;</code>/<code>&lt;symbolTable&gt;</code> en MEI 5.1, sanitización con <code>DOMPurify</code> en frontend y cabeceras CSP estrictas en Caddy.</td>
+    </tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============================================================ SECCIÓN 6 -->
+<section class="newpage">
+<h1>SECCIÓN 6 · REGISTRO CRÍTICO DE CO-WORK EN EL DESARROLLO</h1>
+
+<table>
+  <thead><tr><th style="width:20%">Herramienta / Agente IA</th><th style="width:32%">Para qué se utilizó</th><th>Evaluación Crítica (Aporte vs. Fallos Corregidos)</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>Orquestador Swarm + Contratos (<code>contracts-architect</code>)</b></td>
+      <td>Congelamiento inicial de OpenAPI 3.1, 5 JSON Schemas, DDL PG16+RLS, MEI 5.1 golden y vectores de paridad.</td>
+      <td>Permitió paralelizar 4 equipos sin colisiones de archivos. Requirió criterio humano (H2, H4, H7) para pivotear a Gemini/Ollama, diferir Rust/WASM (ADR-15) y especificar el Gestor Ollama.</td>
+    </tr>
+    <tr>
+      <td><b>Agentes de Implementación (<code>music-mei-engine</code>, <code>backend-ai</code>, <code>frontend-ux</code>)</b></td>
+      <td>Implementación del motor musical (9 generadores, Viterbi, <code>I1–I15</code>, MEI 5.1), monolito FastAPI/RLS y PWA React/Verovio/AudioWorklet.</td>
+      <td>Aceleración masiva en boilerplate, tipado y cobertura de 407 pruebas unitarias. Sin embargo, introdujeron dos bugs silenciosos graves en frontend (bucle de bootstrap <code>4676bf2</code> y carrera <code>403</code> <code>9df02f9</code>) y exceso de jerga técnica en la UI (corregido por el humano en H9).</td>
+    </tr>
+    <tr>
+      <td><b>Agente Infra/Sec + QA Adversarial (<code>infra-sec</code>, <code>qa-verifier</code>)</b></td>
+      <td>Docker Compose endurecido, Caddy CSP, commits progresivos, pruebas vivas de RLS 404, OWASP, Verovio timemap y E2E Chrome.</td>
+      <td>La separación estricta entre autores y auditor independiente (solo lectura sobre código de producción) detectó los bugs <code>#31</code> y <code>#34</code> antes de la entrega. Durante la sesión (16:07), el agotamiento de cuota en modelos externos exigió migración dinámica a Gemini sin perder estado.</td>
+    </tr>
+    <tr>
+      <td><b>Ollama Local (<code>qwen2.5:1.5b</code>)</b></td>
+      <td>Ejecución local sin costo de consultas teóricas y planificación acotada; validación de trazas de fallback en CPU.</td>
+      <td>Ideal para privacidad y costo cero en modo <code>full_local</code>, pero en CPU sin GPU exhibió latencias altas (~18–42&nbsp;s) y errores puntuales de JSON/teoría (p. ej. confundir <code>Dm6</code> con <code>F6/D</code>), confirmando el acierto de delegar el cálculo al motor determinístico.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout hum">
+  <p><span class="t">Reflexión Obligatoria de Co-Work:</span> Implementar desde cero en una sola jornada el motor musical determinístico con 9 generadores, digitación Viterbi, emisor MEI 5.1 verificado contra el timemap de Verovio 6.4.1, monolito FastAPI con Row-Level Security en 13 tablas, PWA con <code>AudioWorklet</code> y 433 pruebas automatizadas habría demorado al menos el triple sin asistencia de agentes de IA trabajando en paralelo sobre contratos congelados. Sin embargo, la intervención humana y la auditoría adversarial fueron decisivas para no romper producción: en primer lugar, se interceptaron un bucle infinito de peticiones al arrancar la SPA por falta de memoización de <code>refreshOutboxCount</code> (<code>4676bf2</code>) y una condición de carrera que disparaba errores <code>403</code> al alternar vistas de rol (<code>9df02f9</code>); en segundo lugar, la prueba real del arquitecto detectó que el flujo inicial de demo con auto-login constituía una debilidad real de autenticación (OWASP API2), que la UI filtraba jerga interna de ingeniería y que faltaban edición CRUD de rounds y acceso directo sin scroll al atril (H8–H11, <code>06abbef</code>).</p>
+</div>
+
+<h2>Evidencia de historial progresivo de commits (GitHub)</h2>
+<p>Extracto verificable de <code>git log</code> en <code>GonzaloRamos/music-gym</code> (trazabilidad completa y citas textuales en <code>entrega2/cowork/bitacora-hitl.md</code>, SHA-256 <code>{{hash:cowork}}</code>):</p>
+<table class="compact">
+  <thead><tr><th style="width:10%">Commit</th><th style="width:18%">Fecha/Hora (ART)</th><th>Hito de Co-Work</th></tr></thead>
+  <tbody>
+    <tr><td><code>da96030</code></td><td>2026-12-02 14:24</td><td>Inicialización de estructura, <code>.gitignore</code>, <code>.env.example</code> y baseline Docker/Caddy Etapa 0.</td></tr>
+    <tr><td><code>ff8b73b</code></td><td>2026-12-02 14:35</td><td>Congelamiento de contratos: OpenAPI 3.1, 5 JSON Schemas, DDL PG16+RLS y vectores MEI 5.1.</td></tr>
+    <tr><td><code>ae44b87</code></td><td>2026-12-02 14:56</td><td>Motor musical determinístico Python (9 generadores, Viterbi, <code>I1–I15</code>, MEI 5.1, F7).</td></tr>
+    <tr><td><code>6bba792</code></td><td>2026-12-02 14:57</td><td>Frontend React 19 PWA, AudioWorklet, Verovio 6.4.1 y Consola Admin ADR-16/H7.</td></tr>
+    <tr><td><code>ac2883b</code></td><td>2026-12-02 15:04</td><td>Backend FastAPI, PG16 RLS, Gateway Gemini→Ollama→L2, Gestor Ollama H7 y controles OWASP.</td></tr>
+    <tr><td><code>41a2870</code></td><td>2026-12-02 15:11</td><td>Filtros <code>.dockerignore</code>, CSP dedicada para <code>/docs</code> y perfil Compose <code>--profile ollama</code>.</td></tr>
+    <tr><td><code>4676bf2</code></td><td>2026-12-02 15:22</td><td><b>Fix #31:</b> memoización de <code>refreshOutboxCount</code> y guarda contra bucle infinito de bootstrap.</td></tr>
+    <tr><td><code>9df02f9</code></td><td>2026-12-02 15:26</td><td><b>Fix #34:</b> corrección de carrera <code>403 Forbidden</code> al cambiar de rol en la SPA.</td></tr>
+    <tr><td><code>0593242</code></td><td>2026-12-02 16:08</td><td>Suite adversarial QA en vivo (RLS 404, OWASP, ADR-16, Verovio I13–I15 y E2E Chrome).</td></tr>
+    <tr><td><code>06abbef</code></td><td>2026-12-02 19:20</td><td><b>HITL H8/H9/H10:</b> login/registro PBKDF2-SHA256, copy comercial limpio y CRUD de rounds.</td></tr>
+    <tr><td><code>0be8195</code></td><td>2026-12-02 19:28</td><td>Re-verificación QA integral (26/26 en vivo PASS) y refresco de capturas/telemetría.</td></tr>
+    <tr><td><code>c1f39a2</code></td><td>2026-12-02 19:39</td><td><b>HITL H11:</b> Home compacto above-the-fold (1 clic «Tocar en Atril») y selector in-place en Atril/Editor.</td></tr>
+    <tr><td><code>4e42e41</code></td><td>2026-12-02 19:41</td><td>Verificación E2E de H11 (0 errores/CSP) y refresco de capturas <code>02-home.png</code> y <code>03-atril-player.png</code>.</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============================================================ SECCIÓN 7 -->
+<section class="newpage">
+<h1>SECCIÓN 7 · PARTE 2: IA LOCAL EN TU PROYECTO (LLMs / SLMs)</h1>
+
+<p><b>1. Sustitución de Componentes:</b> En Music Gym, las dos llamadas de mayor frecuencia y menor complejidad abierta —<b>F7 (Consulta teórica musical)</b> y la clasificación inicial de intención para <b>F1/F2 (selección de handles del catálogo en <code>plan.v1</code>)</b>— son candidatas directas a ejecutarse con un SLM local como <code>qwen2.5:1.5b</code>, <code>llama3.2:1b</code> o <code>gemma3:1b</code> vía Ollama, reduciendo a <b>USD&nbsp;0,00</b> el costo variable por token. Gracias a que el contrato <code>plan.v1</code> prohíbe al modelo inventar BPM, segundos o trastes y a que el motor determinístico repara y valida las invariantes <code>I1–I15</code>, el SLM solo necesita mapear lenguaje natural a un conjunto acotado de identificadores del catálogo, dejando los modelos cloud (Gemini) reservados únicamente para solicitudes ambiguas o multi-restricción en modo híbrido.</p>
+
+<p><b>2. Aporte al Negocio:</b> Operar en modo <code>full_local</code> (ADR-16) transforma la propuesta comercial de Music Gym en dos segmentos críticos: escuelas de música/conservatorios con conectividad inestable o presupuestos acotados y clientes institucionales con requisitos estrictos de privacidad (Ley 25.326). Al garantizar <code>data_egress: false</code>, ningún dato de alumnos (incluyendo menores de edad o perfiles de progresión técnica) sale de la red local de la institución, eliminando el riesgo de exposición ante proveedores externos y convirtiendo un costo marginal impredecible por usuario activo en un costo fijo predecible de hardware propio o servidor de Etapa 0.</p>
+
+<p><b>3. Transformación Profesional:</b> Gestionar inferencia local con Ollama sobre hardware modesto (Intel i5-1135G7, 14&nbsp;GiB RAM, sin GPU dedicada) obligó a incorporar disciplina de ingeniería de sistemas que la API cloud suele ocultar: dimensionamiento de RAM/VRAM frente al peso cuantizado (Q4_K_M de ~0,92&nbsp;GB en <code>qwen2.5:1.5b</code> frente a 17&nbsp;GB inviable en <code>qwen3.8:27b</code> que causaría thrashing/OOM), ajuste de <i>context length</i> para no saturar el caché KV, control de concurrencia mediante locks de descarga y circuit breakers calibrados para latencias de CPU, y diseño de catálogos curados con etiquetas de memoria (H7) para que el operador elija modelos compatibles con su máquina.</p>
+
+<p><b>4. Limitaciones Concretas:</b> Las mediciones reales sobre nuestro host sin GPU evidenciaron tres trade-offs claros: (a) <b>latencia</b>: una consulta en CPU sobre <code>qwen2.5:1.5b</code> demoró 18,5&nbsp;s (y hasta 42,5&nbsp;s bajo carga concurrente en tests), muy por encima de los ~1–2&nbsp;s de Gemini Flash, lo que hace imprescindible la ejecución asíncrona por cola + SSE y circuit breakers; (b) <b>memoria</b>: con 14&nbsp;GiB de RAM compartidos con PostgreSQL, FastAPI y Chrome, el techo práctico en CPU son modelos de 1B–3B cuantizados; y (c) <b>degradación de razonamiento complejo</b>: en la propia captura de bonus abajo, <code>qwen2.5:1.5b</code> deslizó el error conceptual de mencionar <i>«Dm6»</i> junto a <i>«F6/D»</i> al responder sobre <code>Dm7</code> y produjo JSON inválido bajo presión en QA, demostrando empíricamente por qué la arquitectura híbrida con motor determinístico (ADR-01) no es un lujo sino un requisito de corrección.</p>
+
+<h2>Entregable Opcional (Suma Puntos) · Captura real de Ollama en terminal</h2>
+<p>Ejecución real capturada en <code>tests/artifacts/ollama_bonus_capture.txt</code> (latencia <code>18.505 ms</code>, <code>exit code 0</code>, costo <code>$0.00</code>, cero egreso) consultando el modelo de datos de Music Gym:</p>
+
+<pre>$ ollama list
+NAME            ID              SIZE      MODIFIED
+qwen2.5:1.5b    65ec06548149    986 MB    57 minutes ago
+qwen3.8:27b     aaee06c39dcf    17 GB     4 weeks ago
+
+$ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura de Music Gym:
+  1) ¿Por qué routine_version guarda versiones inmutables vinculadas a mei_piece por content_hash?
+  2) ¿Por qué plan.v1 prohíbe que el LLM emita BPM, segundos o trastes numéricos?
+  3) Para Dm7 (D-F-A-C), mencioná su equivalente con las mismas clases de altura (F6/D) y por qué lo resuelve F7."
+
+1) La tabla `routine_version` contiene versiones inmutables relacionadas con `mei_piece` por `content_hash`
+   para mantener la integridad de la información y evitar duplicados o modificaciones no deseadas.
+2) El esquema `plan.v1` prohíbe la entrada de BPM, segundos y trastes numéricos porque no son datos genéricos
+   y se pueden interpretar de forma distinta por diferentes intérpretes o modelos, causando errores de reproducción.
+3) El acorde Dm7 (D-F-A-C) tiene un equivalente Dm6 [nota auditoría: desliz del SLM 1.5B; correcto: F6/D]
+   con las mismas clases de altura (F6/D). En Music Gym, el motor determinístico F7 resuelve este cálculo...</pre>
+</section>
+
+<!-- ============================================================ SECCIÓN 8 -->
+<section class="newpage">
+<h1>SECCIÓN 8 · MATRIZ DE EVALUACIÓN FINAL (RÚBRICA UTN)</h1>
+<p>Trazabilidad completa entre los criterios oficiales de evaluación de la Entrega 2 y la evidencia verificable contenida en este expediente y en el repositorio público <code>GonzaloRamos/music-gym</code>.</p>
+
+<table>
+  <thead><tr><th style="width:26%">Criterio Evaluado</th><th style="width:8%" class="c">Peso</th><th style="width:27%">Mínimo para Aprobar (UTN)</th><th>Evidencia en Music Gym</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>App Funcionando y Enlaces Verificables</b></td>
+      <td class="c"><b>30&nbsp;%</b></td>
+      <td>Sitio activo en vivo y repositorio público con commits progresivos reales (sin <code>.zip</code>).</td>
+      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 13+ commits progresivos (p.&nbsp;{{pg:s6}}) · 434 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
+    </tr>
+    <tr>
+      <td><b>Arquitectura y Stack Técnico Justificado</b></td>
+      <td class="c"><b>20&nbsp;%</b></td>
+      <td>Diagramas completos y tabla justificando cada componente frente a alternativas.</td>
+      <td>Sección 1 (p.&nbsp;{{pg:s1}}): Arquitectura de producción (Fig.&nbsp;1) y UML de secuencia con manejo de fallos (Fig.&nbsp;2) · Sección 2 (p.&nbsp;{{pg:s2}}): tabla de 6 componentes con ADR-15 y ADR-16.</td>
+    </tr>
+    <tr>
+      <td><b>Evaluación UX/UI (Nielsen + Usuarios)</b></td>
+      <td class="c"><b>20&nbsp;%</b></td>
+      <td>5 heurísticas contrastadas con evidencia y prueba con usuario real.</td>
+      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H11 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
+    </tr>
+    <tr>
+      <td><b>Reflexión Crítica IA Local (SLMs)</b></td>
+      <td class="c"><b>20&nbsp;%</b></td>
+      <td>4 preguntas respondidas con criterio técnico sólido (+ opcional Ollama).</td>
+      <td>Sección 7 (p.&nbsp;{{pg:s7}}): 4 párrafos analíticos sobre sustitución, negocio, hardware/cuantización y limitaciones reales + captura bonus de <code>ollama run qwen2.5:1.5b</code> con auditoría crítica de su salida.</td>
+    </tr>
+    <tr>
+      <td><b>Ciberseguridad y Riesgos OWASP</b></td>
+      <td class="c"><b>10&nbsp;%</b></td>
+      <td>Log de mínimo 4 riesgos mitigados en código.</td>
+      <td>Sección 5 (p.&nbsp;{{pg:s5}}): 6 controles OWASP implementados en código (<code>LLM01</code>, <code>LLM02</code>, <code>API2</code>, <code>API3</code>, <code>API4</code>, <code>XXE/RLS</code>) y probados en vivo por <code>qa-verifier</code>.</td>
+    </tr>
+    <tr class="total">
+      <td>Total Evaluación Entrega 2</td>
+      <td class="c">100&nbsp;%</td>
+      <td>+ Bonus Ollama incluido</td>
+      <td>Evidencia Co-Work completa en <code>entrega2/cowork/bitacora-hitl.md</code> (SHA-256 <code>{{hash:cowork}}</code>).</td>
+    </tr>
+  </tbody>
+</table>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,44 @@
+flowchart LR
+  subgraph Client["Navegador / PWA (React 19 + TypeScript + Vite)"]
+    UI["Login, Inicio, Editor CRUD,\nProgreso/Teoria, Docente, Admin"]
+    VRV["Verovio 6.4.1 WASM\n(MEI 5.1 -> SVG + Timemap + DOMPurify)"]
+    AUD["AudioWorklet + Web Audio\n(Metronomo, Synth, Stage Mode)"]
+    IDB["IndexedDB Outbox\n+ Motor TS Espejo Offline"]
+  end
+
+  subgraph Edge["Edge / Reverse Proxy (Caddy 2)"]
+    CAD["TLS / CSP Estricta\nRate Limit + SSE Flush\nSPA + /v1/* + /docs"]
+  end
+
+  subgraph App["Backend Monolito Modular (FastAPI + Worker)"]
+    API["FastAPI OpenAPI 3.1\nPBKDF2-SHA256 Auth + JWT\nSingle-use SSE Tickets"]
+    WRK["Async Worker\n(SKIP LOCKED Queue)"]
+    ENG["Motor Musical Canonico (Python)\n9 Generadores · Viterbi · I1-I15\nEmisor MEI 5.1 · F7 Teoria"]
+    GW["AI Gateway ADR-16 + FinOps\nCircuit Breakers · Redaccion PII\nKill Switch · Gestor Ollama H7"]
+  end
+
+  subgraph Data["PostgreSQL 16 + pgvector (Aislamiento RLS)"]
+    PG["13 Tablas de Negocio\nENABLE + FORCE RLS (mgym_app)\nroutine_version · mei_piece\naudit_log (SHA-256 chain)"]
+    UNL["Tablas UNLOGGED Etapa 0\nai_runtime_config · runtime_cache\nrate_limit_bucket · circuit_breaker"]
+  end
+
+  subgraph AI["Proveedores de Inferencia (ADR-16)"]
+    GEM["Google Gemini Cloud\n(gemini-2.5-flash -> flash-lite)\nSolo en modo hybrid_gemini"]
+    OLL["Ollama Local SLM\n(qwen2.5:1.5b · $0.00)\nCero egreso en full_local"]
+  end
+
+  UI --> CAD
+  VRV -. "ETag / 304" .-> CAD
+  AUD --- VRV
+  UI --- IDB
+  CAD --> API
+  API --> PG
+  API --> UNL
+  API --> ENG
+  API --> GW
+  WRK --> PG
+  WRK --> ENG
+  WRK --> GW
+  GW -. "Hybrid primario/fallback" .-> GEM
+  GW --> OLL
+  GW --> ENG

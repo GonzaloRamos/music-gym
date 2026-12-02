@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  participant U as Navegador PWA
+  participant C as Caddy Edge
+  participant A as FastAPI API
+  participant DB as PG16 RLS + Queue
+  participant W as Async Worker
+  participant G as AI Gateway ADR-16
+  participant E as Motor MEI 5.1
+
+  U->>C: POST /v1/routines:generate (JWT + objetivo <= 600 chars)
+  C->>A: Forward + Rate Limit / Headers
+  A->>DB: SET LOCAL app.tenant_id + INSERT ai_job (queued)
+  A-->>U: 202 Accepted (job_id + sse_ticket de un solo uso)
+
+  U->>C: GET /v1/jobs/{id}/events?ticket=... (SSE)
+  C->>A: Stream SSE (rechaza ?token= con 401)
+
+  W->>DB: SELECT ... FOR UPDATE SKIP LOCKED
+  W->>G: Redaccion PII/dolor + delimitadores XML (OWASP LLM01/02)
+
+  alt Kill Switch activo o presupuesto USD agotado
+    G-->>W: L2 forzado (plantilla deterministica, $0.00)
+  else Modo full_local (Ollama, cero egreso)
+    G->>G: Ollama qwen2.5:1.5b (circuit breaker + JSON plan.v1)
+    G-->>W: plan.v1 o fallback L2 si falla / circuito abierto
+  else Modo hybrid_gemini
+    G->>G: Gemini 2.5 Flash -> Flash-Lite -> Ollama -> L2
+    G-->>W: plan.v1 + tokens_in/out + cost_usd + trace
+  end
+
+  W->>E: Validar plan.v1 (handles sin BPM) + reparar I1-I15 + emitir MEI 5.1
+  E-->>W: manifest.v1 + canonical MEI 5.1 (altId SHA-256)
+  W->>DB: Persistir routine_version + mei_piece + ai_cost_ledger
+  A-->>U: SSE event: completed (routine_id + version)
+  U->>A: GET /v1/routines/{id}/score (If-None-Match ETag)
+  A-->>U: 200 OK MEI 5.1 -> Verovio 6.4.1 SVG + DOMPurify
