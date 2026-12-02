@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Music Gym">
+  <rect width="64" height="64" rx="12" fill="#0B4F6C"/>
+  <path d="M12 20h40M12 28h40M12 36h40M12 44h40" stroke="#7CC4D8" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <path d="M22 48L32 14L42 48Z" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"/>
+  <line x1="32" y1="42" x2="45" y2="21" stroke="#E65100" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="45" cy="21" r="3.6" fill="#E65100"/>
+  <circle cx="32" cy="42" r="2.8" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "name": "Music Gym · Entrenamiento Musical Técnico",
+  "short_name": "Music Gym",
+  "description": "Entrenamiento técnico de guitarra y bajo con motor determinístico MEI 5.1, atril manos libres e IA local/híbrida.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3F6F9",
+  "theme_color": "#0B4F6C",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

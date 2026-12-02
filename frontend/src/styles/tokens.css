@@ -1,0 +1,108 @@
+/* =============================================================================
+ * Music Gym — Design System Tokens (Executive/Pro Visual System + Stage Mode)
+ * Matches entrega1/src/styles.css palette & WCAG 2.2 AA contrast ratios (>=4.5:1)
+ * ============================================================================= */
+
+:root {
+  /* Core Palette */
+  --petrol: #0b4f6c;
+  --petrol-2: #127a9a;
+  --petrol-soft: #eaf2f6;
+  --petrol-dark: #07384d;
+
+  /* Semantic Accents — Colorblind-Safe Blue / Orange / Green / Purple */
+  --ai-orange: #e65100;
+  --ai-orange-soft: #fff4ec;
+  --ai-orange-ink: #9f3500;
+
+  --det-green: #2e7d32;
+  --det-green-soft: #eef7ee;
+  --det-green-ink: #1b5e20;
+
+  --data-blue: #1565c0;
+  --data-blue-soft: #e8f1fb;
+
+  --human-purple: #4527a0;
+  --human-purple-soft: #f2eefa;
+
+  --warn-amber: #b45309;
+  --warn-amber-soft: #fef5e7;
+
+  --danger-red: #b71c1c;
+  --danger-red-soft: #fdecec;
+
+  /* Neutrals */
+  --ink: #1b2430;
+  --ink-secondary: #3b4756;
+  --muted: #556171;
+  --line: #d4dce4;
+  --line-strong: #9eb0c0;
+  --surface: #f3f6f9;
+  --surface-card: #ffffff;
+  --surface-elevated: #f8fafc;
+
+  /* Typography */
+  --font-display: 'Lato', system-ui, -apple-system, sans-serif;
+  --font-body: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Ubuntu Sans Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Text Scale (user-adjustable S / M / L / XL, WCAG 1.4.4) */
+  --text-scale: 1;
+
+  /* Radii & Shadows */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(27, 36, 48, 0.06);
+  --shadow-md: 0 4px 12px rgba(11, 79, 108, 0.08);
+
+  /* Focus ring (WCAG 2.4.11) */
+  --focus-ring: 0 0 0 3px rgba(18, 122, 154, 0.45);
+}
+
+/* Text scale variants */
+[data-text-scale='S'] {
+  --text-scale: 0.92;
+}
+[data-text-scale='M'] {
+  --text-scale: 1;
+}
+[data-text-scale='L'] {
+  --text-scale: 1.12;
+}
+[data-text-scale='XL'] {
+  --text-scale: 1.24;
+}
+
+/* Stage Mode (#000000 high-contrast dimmed dark view, zero white flashes) */
+[data-stage-mode='true'] {
+  --surface: #000000;
+  --surface-card: #0c1116;
+  --surface-elevated: #141b23;
+  --ink: #e4ebf2;
+  --ink-secondary: #bcc8d6;
+  --muted: #93a3b5;
+  --line: #263240;
+  --line-strong: #41556b;
+  --petrol: #4fb3d4;
+  --petrol-2: #6bc8e6;
+  --petrol-soft: #0c232e;
+  --petrol-dark: #2f8aa8;
+  --ai-orange: #ff8a3d;
+  --ai-orange-soft: #261408;
+  --ai-orange-ink: #ffab70;
+  --det-green: #66bb6a;
+  --det-green-soft: #0c2110;
+  --det-green-ink: #8fd693;
+  --data-blue: #64b5f6;
+  --data-blue-soft: #0b1e33;
+  --human-purple: #b39ddb;
+  --human-purple-soft: #1b1330;
+  --warn-amber: #f5b041;
+  --warn-amber-soft: #261b08;
+  --danger-red: #ef7373;
+  --danger-red-soft: #2a0d0d;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --focus-ring: 0 0 0 3px rgba(107, 200, 230, 0.6);
+}
