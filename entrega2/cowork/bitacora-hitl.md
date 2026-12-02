@@ -1,6 +1,6 @@
 # Bitácora de Co-Work y Human-in-the-Loop (HITL) — Music Gym (Entrega 2, UTN FRBA)
 
-Esta bitácora constituye la evidencia trazable y verificable de la **Sección 6 (Registro Crítico de Co-Work)** y de la **Sección 4 (Prueba con Usuario Real)** del expediente técnico de la Entrega 2 (`Music_Gym_Entrega2_N2.pdf`). Registra cronológicamente todas las decisiones humanas (**H1–H11**), citas textuales de la prueba con usuario real, desvíos arquitectónicos documentados (**ADR-15**, **ADR-16**), bugs críticos interceptados durante la auditoría de silicio y el historial progresivo de commits en el repositorio público `GonzaloRamos/music-gym`.
+Esta bitácora constituye la evidencia trazable y verificable de la **Sección 6 (Registro Crítico de Co-Work)** y de la **Sección 4 (Prueba con Usuario Real)** del expediente técnico de la Entrega 2 (`Music_Gym_Entrega2_N2.pdf`). Registra cronológicamente todas las decisiones humanas (**H1–H12**), citas textuales de la prueba con usuario real, desvíos arquitectónicos documentados (**ADR-15**, **ADR-16**), bugs críticos interceptados durante la auditoría de silicio y el historial progresivo de commits en el repositorio público `GonzaloRamos/music-gym`.
 
 - **Fecha de sesión de implementación y auditoría:** 2 de diciembre de 2026.
 - **Repositorio público:** `https://github.com/GonzaloRamos/music-gym`
@@ -20,7 +20,7 @@ Esta bitácora constituye la evidencia trazable y verificable de la **Sección 6
 
 ---
 
-## 1. Decisiones Human-in-the-Loop (H1–H11)
+## 1. Decisiones Human-in-the-Loop (H1–H12)
 
 Cada decisión humana se registró en tiempo real en cuatro compuertas HITL antes de congelar contratos, antes de desplegar y durante la prueba real del producto sobre el entorno levantado en `http://localhost:8080`.
 
@@ -37,6 +37,7 @@ Cada decisión humana se registró en tiempo real en cuatro compuertas HITL ante
 | **H9** | 2026-12-02 19:06 | Gate #3 *(Usuario real)* | **Cita textual:** *«También hay mucho texto de "esto es deterministico", "esto es IA": en un producto final no vas a tener ese tipo de aclaracion.»* | Se limpió toda la jerga interna de ingeniería (`determinístico`, `ADR-16`, `I1–I15`, `F7`, `Plantilla L2`, `PostgreSQL RLS`, carteles de `Ley 25.326`) en 11 pantallas de usuario final manteniendo el 100 % de las invariantes y garantías en código. Se agregó prueba automática anti-jerga en Vitest y en E2E Chrome. Commit `06abbef`, verificado en `0be8195`. |
 | **H10** | 2026-12-02 19:09 | Gate #3 *(Usuario real)* | **Cita textual:** *«Necesito tambien alguna mana de poder editar y agregar rounds a las rutinas»* | Se implementó **CRUD completo de rounds** (`add_round`, `edit_round`, `remove_round`) en `engine/music_engine/rescaler.py`, endpoint `POST /v1/routines/{id}:remix` y panel inline en `EditorRemixView.tsx` con regeneración automática de MEI 5.1, protección de round bloqueado/último por fase (`422`) y «Deshacer». Commit `06abbef`, verificado en `0be8195`. |
 | **H11** | 2026-12-02 19:34 | Gate #3b *(Usuario real)* | **Cita textual:** *«Tiene que ser mas user friendly la cuestión de seleccionar una practica e ir al atril. En este momento el scroll lo hace tedioso.»* | Rediseño ergonómico de `HomeView.tsx`, `AtrilPlayerView.tsx` y `EditorRemixView.tsx`: cabecera compacta above-the-fold con selector rápido + «Ir al Atril», filtros de duración (`Todas`, `≤20 min`, `30 min`, `60 min`), grilla de rutinas con botón directo **«Tocar en Atril»** en 1 clic y selector de rutina in-place dentro del Atril y del Editor (Heurísticas de Nielsen #7 Eficiencia y #8 Diseño minimalista). Commit `c1f39a2`, verificado en `4e42e41`. |
+| **H12** | 2026-12-02 20:34 | Gate #3c *(Usuario real)* | **Cita textual:** *«Se puede configurar la api key desde la interfaz de manera segura sin entrar al servidor?»* | Bóveda **write-only cifrada con AES-256-GCM** en PostgreSQL (`ai_provider_secret`, clave derivada por HKDF-SHA256 desde `APP_SECRETS_KEY`, nonce aleatorio de 12 bytes `v1:...`), resolución en caliente (`ui_encrypted → env → none`) sin reiniciar `api`/`worker`, envío exclusivo por cabecera `x-goog-api-key` (nunca `?key=`), pista enmascarada `AIza…XXXX`, prueba en vivo `:test`, revocación `DELETE`, registro en `audit_log` SHA-256 y cero lectura/fuga verificada en PG, API, telemetría y logs (OWASP API3). Commit `6866f06`, verificado en `tests/test_secret_vault_h12.py`. |
 
 ---
 
@@ -86,4 +87,6 @@ La auditoría adversarial en vivo (`qa-verifier`) y las pruebas de usuario real 
 | 11 | `0be8195` | 2026-12-02 19:28 | `test(hitl): verify H8 password auth/API2, H9 clean copy, and H10 round CRUD with fresh E2E screenshots` | `tests/` (26/26 live PASS) |
 | 12 | `c1f39a2` | 2026-12-02 19:39 | `feat(hitl): compact above-the-fold Home practice launch and in-place Atril routine switcher (H11)` | `frontend/` (18/18 Vitest PASS) |
 | 13 | `4e42e41` | 2026-12-02 19:41 | `test(hitl): verify H11 above-the-fold practice launch and refresh Home/Atril screenshots` | `tests/` + capturas frescas |
-| 14+ | *(en curso)* | 2026-12-02 19:42+ | Documentación/bitácora HITL (`entrega2/`, `README.md`) y despliegue público HTTPS Gate #4 | `entrega2/`, `README.md` |
+| 14 | `79ea605` | 2026-12-02 19:44 | `docs(entrega2): add verified HITL bitácora (H1-H11), README, and Entrega 2 PDF draft` | `README.md`, `entrega2/` |
+| 15 | `6866f06` | 2026-12-02 20:44 | `feat(hitl): add AES-256-GCM write-only Gemini API key vault in Admin console (H12)` | `.env.example`, `docker-compose.yml`, `backend/`, `frontend/` |
+| 16+ | *(en curso)* | 2026-12-02 20:46+ | Evidencia OWASP H12 (`tests/`, `entrega2/`, `README.md`) y despliegue público HTTPS Gate #4 | `tests/`, `entrega2/`, `README.md` |

@@ -17,7 +17,7 @@
   <div class="kind">Entrega 2 · Aplicación Real, Repositorio y Auditoría de Silicio</div>
   <div class="title">Music Gym</div>
   <div class="subtitle">Entrenamiento instrumental por rutinas cronometradas con partitura y tablatura en tiempo real (MEI 5.1 + Verovio), motor musical determinístico e IA híbrida o 100&nbsp;% local</div>
-  <div class="doc"><b>Nivel 2: Desarrollo de Software en Co-Work</b> · borrador v1 pre-despliegue Gate #4 (434 pruebas automatizadas en verde)</div>
+  <div class="doc"><b>Nivel 2: Desarrollo de Software en Co-Work</b> · borrador v1 pre-despliegue Gate #4 (440 pruebas automatizadas en verde)</div>
 
   <div class="access-box">
     <h3>Tabla Obligatoria de Acceso Directo (Primera Página)</h3>
@@ -27,7 +27,7 @@
         <tr>
           <td><b>Repositorio de Código (GitHub)</b></td>
           <td><a href="https://github.com/GonzaloRamos/music-gym">https://github.com/GonzaloRamos/music-gym</a></td>
-          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 13+ commits cronológicos (<code>da96030</code> a <code>4e42e41</code>+).</td>
+          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 15+ commits cronológicos (<code>da96030</code> a <code>6866f06</code>+).</td>
         </tr>
         <tr>
           <td><b>Aplicación en Vivo (Producción)</b></td>
@@ -84,8 +84,8 @@
     <tr><td>Resumen Ejecutivo (Abstract)</td><td>
       <div id="abstract">
         <p>Music Gym transforma la práctica instrumental en rutinas cronometradas de gimnasio: cada sesión encadena entrada en calor (22&nbsp;%), núcleo técnico (68&nbsp;%) y vuelta a la calma (10&nbsp;%) como una sola pieza musical con partitura y tablatura sincronizadas en pantalla, metrónomo de precisión de muestra y progresión medida en notas por segundo limpias.</p>
-        <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 434 pruebas automatizadas y auditoría adversarial independiente. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
-        <p>Las pruebas con usuario real guiaron cuatro iteraciones de producto (H8–H11): autenticación obligatoria con PBKDF2-SHA256, eliminación de jerga técnica en pantallas finales, edición CRUD completa de rounds y selección directa al atril sin scroll.</p>
+        <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 440 pruebas automatizadas y auditoría adversarial independiente. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
+        <p>Las pruebas con usuario real guiaron cinco iteraciones de producto (H8–H12): autenticación PBKDF2-SHA256, limpieza de jerga técnica, edición CRUD de rounds, selección directa al atril sin scroll y bóveda cifrada AES-256-GCM para claves Gemini.</p>
       </div>
     </td></tr>
   </tbody>
@@ -100,7 +100,7 @@
   <div class="row l2"><span>3.1 Capturas de pantalla del Frontend</span><span class="lead"></span><span class="pg">{{pg:s31}}</span></div>
   <div class="row l2"><span>3.2 Trazas de terminal y logs de producción</span><span class="lead"></span><span class="pg">{{pg:s32}}</span></div>
   <div class="row l1"><span>Sección 4 · Evaluación UX/UI, heurísticas de Nielsen y prueba con usuario real</span><span class="lead"></span><span class="pg">{{pg:s4}}</span></div>
-  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H11)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
+  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H12)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
   <div class="row l1"><span>Sección 5 · Log de ciberseguridad OWASP (implementado en código)</span><span class="lead"></span><span class="pg">{{pg:s5}}</span></div>
   <div class="row l1"><span>Sección 6 · Registro crítico de Co-Work en el desarrollo</span><span class="lead"></span><span class="pg">{{pg:s6}}</span></div>
   <div class="row l1"><span>Sección 7 · Parte 2: IA Local en tu proyecto (LLMs / SLMs) + Bonus Ollama</span><span class="lead"></span><span class="pg">{{pg:s7}}</span></div>
@@ -170,7 +170,7 @@
 </table>
 
 <div class="callout det">
-  <p><span class="t">Validación de calidad del stack:</span> El repositorio ejecuta <b>434 pruebas automatizadas</b> sin fallos: 348 en <code>engine/</code> (generadores, Viterbi, <code>I1–I15</code>, MEI 5.1 y CRUD de rounds), 42 en <code>backend/</code> (35 rutas, PBKDF2-SHA256, RLS, Gateway ADR-16 y Gestor Ollama), 18 en <code>frontend/</code> (paridad TS, anti-jerga H9, CRUD H10 y selector H11) y 26 pruebas adversariales/E2E en vivo en <code>tests/</code>.</p>
+  <p><span class="t">Validación de calidad del stack:</span> El repositorio ejecuta <b>440 pruebas automatizadas</b> sin fallos: 348 en <code>engine/</code> (generadores, Viterbi, <code>I1–I15</code>, MEI 5.1 y CRUD de rounds), 45 en <code>backend/</code> (35+ rutas, PBKDF2-SHA256, RLS, Gateway ADR-16, Gestor Ollama y bóveda AES-256-GCM H12), 19 en <code>frontend/</code> (paridad TS, anti-jerga H9, CRUD H10, selector H11 y bóveda H12) y 28 pruebas adversariales/E2E en vivo en <code>tests/</code>.</p>
 </div>
 </section>
 
@@ -204,7 +204,7 @@
   </div>
   <div class="shot">
     <img src="screenshots/08-admin-ai-config.png" alt="Consola Admin IA y Ollama">
-    <div class="cap"><b>Captura 6 · Consola Admin (ADR-16 + H7).</b> Conmutador Modo Local (Ollama) vs. Híbrido (Gemini), Gestor de Modelos Ollama, FinOps y Kill Switch.</div>
+    <div class="cap"><b>Captura 6 · Consola Admin (ADR-16 + H7 + H12).</b> Modo Local (Ollama) vs. Híbrido (Gemini), bóveda cifrada write-only de API Key Gemini (AES-256-GCM), Gestor Ollama, FinOps y Kill Switch.</div>
   </div>
 </div>
 
@@ -313,6 +313,11 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
       <td><i>«Tiene que ser mas user friendly la cuestión de seleccionar una practica e ir al atril. En este momento el scroll lo hace tedioso.»</i></td>
       <td>Cabecera compacta above-the-fold, filtros de duración, botón directo <b>«Tocar en Atril»</b> en 1 clic por tarjeta y selector de rutina in-place dentro del Atril y Editor (Nielsen #7 y #8; <code>c1f39a2</code>, <code>4e42e41</code>).</td>
     </tr>
+    <tr>
+      <td><b>H12</b></td>
+      <td><i>«Se puede configurar la api key desde la interfaz de manera segura sin entrar al servidor?»</i></td>
+      <td>Bóveda write-only <b>AES-256-GCM</b> en PostgreSQL (<code>ai_provider_secret</code>, HKDF-SHA256 desde <code>APP_SECRETS_KEY</code>), cabecera <code>x-goog-api-key</code>, pista <code>AIza…XXXX</code>, prueba <code>:test</code>, <code>DELETE</code> y auditoría SHA-256 sin read-back (<code>6866f06</code>).</td>
+    </tr>
   </tbody>
 </table>
 </section>
@@ -320,7 +325,7 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
 <!-- ============================================================ SECCIÓN 5 -->
 <section class="newpage">
 <h1>SECCIÓN 5 · LOG DE CIBERSEGURIDAD OWASP</h1>
-<p>Todas las contramedidas listadas están <b>implementadas en código</b> y verificadas automáticamente en la suite adversarial independiente <code>tests/test_owasp_llm.py</code>, <code>tests/test_rls_isolation.py</code> y <code>tests/test_round_crud_h10.py</code> (20 pruebas de seguridad 100&nbsp;% en verde).</p>
+<p>Todas las contramedidas listadas están <b>implementadas en código</b> y verificadas automáticamente en la suite adversarial independiente <code>tests/test_owasp_llm.py</code>, <code>tests/test_rls_isolation.py</code>, <code>tests/test_round_crud_h10.py</code> y <code>tests/test_secret_vault_h12.py</code> (22 pruebas de seguridad 100&nbsp;% en verde).</p>
 
 <table>
   <thead><tr><th style="width:22%">Riesgo Identificado</th><th style="width:15%">Tipo / Estándar</th><th>Medida Implementada en Código y Evidencia</th></tr></thead>
@@ -343,7 +348,7 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr>
       <td><b>Exposición de Secretos y Fuga Cross-Tenant</b></td>
       <td><b>OWASP API3</b></td>
-      <td>Secretos fuera de Git (<code>.env</code> en <code>.gitignore</code>), escaneo automático en código y bundle compilado (<code>./infra/scripts/secret_scan.sh</code>), y aislamiento estricto por PostgreSQL 16 <code>ENABLE + FORCE ROW LEVEL SECURITY</code> sobre las 13 tablas de negocio con rol <code>mgym_app</code> sin <code>BYPASSRLS</code> (HTTP <code>404</code> verificado entre Lucía y Tomás).</td>
+      <td>Secretos fuera de Git (<code>.env</code> en <code>.gitignore</code>), escaneo automático (<code>secret_scan.sh</code>), <b>bóveda write-only AES-256-GCM</b> para claves Gemini en <code>ai_provider_secret</code> (HKDF-SHA256 desde <code>APP_SECRETS_KEY</code>, cabecera <code>x-goog-api-key</code>, pista <code>AIza…XXXX</code>, cero read-back verificado en PG/API/logs, commit <code>6866f06</code>), y PostgreSQL 16 <code>ENABLE + FORCE RLS</code> en 13 tablas con <code>mgym_app</code> sin <code>BYPASSRLS</code> (HTTP <code>404</code> Lucía↔Tomás).</td>
     </tr>
     <tr>
       <td><b>Denegación de Servicio por Cuota / Costo (DoS)</b></td>
@@ -411,6 +416,8 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr><td><code>0be8195</code></td><td>2026-12-02 19:28</td><td>Re-verificación QA integral (26/26 en vivo PASS) y refresco de capturas/telemetría.</td></tr>
     <tr><td><code>c1f39a2</code></td><td>2026-12-02 19:39</td><td><b>HITL H11:</b> Home compacto above-the-fold (1 clic «Tocar en Atril») y selector in-place en Atril/Editor.</td></tr>
     <tr><td><code>4e42e41</code></td><td>2026-12-02 19:41</td><td>Verificación E2E de H11 (0 errores/CSP) y refresco de capturas <code>02-home.png</code> y <code>03-atril-player.png</code>.</td></tr>
+    <tr><td><code>79ea605</code></td><td>2026-12-02 19:44</td><td>Bitácora HITL verificada (H1–H11), <code>README.md</code> público y borrador v1 del expediente PDF.</td></tr>
+    <tr><td><code>6866f06</code></td><td>2026-12-02 20:44</td><td><b>HITL H12:</b> bóveda cifrada write-only AES-256-GCM para API Key Gemini en Consola Admin (OWASP API3).</td></tr>
   </tbody>
 </table>
 </section>
@@ -460,7 +467,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>App Funcionando y Enlaces Verificables</b></td>
       <td class="c"><b>30&nbsp;%</b></td>
       <td>Sitio activo en vivo y repositorio público con commits progresivos reales (sin <code>.zip</code>).</td>
-      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 13+ commits progresivos (p.&nbsp;{{pg:s6}}) · 434 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
+      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 15+ commits progresivos (p.&nbsp;{{pg:s6}}) · 440 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
     </tr>
     <tr>
       <td><b>Arquitectura y Stack Técnico Justificado</b></td>
@@ -472,7 +479,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>Evaluación UX/UI (Nielsen + Usuarios)</b></td>
       <td class="c"><b>20&nbsp;%</b></td>
       <td>5 heurísticas contrastadas con evidencia y prueba con usuario real.</td>
-      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H11 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
+      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H12 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
     </tr>
     <tr>
       <td><b>Reflexión Crítica IA Local (SLMs)</b></td>

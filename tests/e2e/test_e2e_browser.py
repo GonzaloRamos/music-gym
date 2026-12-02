@@ -306,6 +306,8 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
             assert "Modo Híbrido" in admin_text
             assert "qwen2.5:1.5b" in admin_text
             assert "llama3.2:1b" in admin_text
+            assert page.get_by_test_id("gemini-key-vault").is_visible(), "H12: gemini-key-vault card missing"
+            assert "Clave de API de Google Gemini" in admin_text
             _assert_zero_browser_errors(page, errors, "08-admin-ai-config")
             _save_shot(page, "08-admin-ai-config.png", full_page=True)
 

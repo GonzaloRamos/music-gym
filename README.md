@@ -76,7 +76,10 @@ Desde **Administración → Configuración de IA** (cuenta `admin`), se puede co
 3. **Gestor de Modelos Locales (H7)**:
    - `GET /v1/admin/ollama/models`: lista modelos instalados fusionados con un catálogo curado de bajo consumo (`qwen2.5:1.5b`, `llama3.2:1b`, `gemma3:1b`, `llama3.2:3b`, `qwen2.5:3b`, `phi3:mini`) e indicadores de RAM.
    - `POST /v1/admin/ollama/pull`: descarga bajo demanda con streaming SSE de progreso, validación estricta por expresión regular (`^[a-z0-9._-]+(:[a-z0-9._-]+)?$`) y bloqueo de descarga concurrente única.
-4. **Interruptor de emergencia (Kill Switch)**: fuerza modo determinístico `L2` instantáneamente y registra un evento inmutable en `audit_log`.
+4. **Bóveda cifrada write-only para API Key de Google Gemini (H12 · OWASP API3)**:
+   - Permite configurar, probar (`POST /v1/admin/ai-config/gemini-key:test`) y revocar (`DELETE /v1/admin/ai-config/gemini-key`) la clave de Gemini directamente desde la Consola Admin sin acceso SSH ni reinicio de contenedores.
+   - Se cifra en servidor con **AES-256-GCM** (HKDF-SHA256 desde `APP_SECRETS_KEY`, nonce aleatorio de 12 bytes por escritura) en `ai_provider_secret`, nunca se devuelve en claro ni se guarda en el navegador (solo pista enmascarada `AIza…XXXX`), se envía exclusivamente vía cabecera `x-goog-api-key` y audita cada cambio en `audit_log` con cadena SHA-256.
+5. **Interruptor de emergencia (Kill Switch)**: fuerza modo determinístico `L2` instantáneamente y registra un evento inmutable en `audit_log`.
 
 ---
 
@@ -85,28 +88,28 @@ Desde **Administración → Configuración de IA** (cuenta `admin`), se puede co
 - **OWASP LLM01 (Prompt Injection):** Esquema cerrado `plan.v1` (`additionalProperties: false`, sin BPM/segundos/trastes libres), delimitación XML del input de usuario, tope de longitud (`≤600` chars) y validación estricta de invariantes `I1–I15` antes de persistir.
 - **OWASP LLM02 (Fuga de PII / Datos Sensibles):** Redacción automática de correos, teléfonos, DNI y reportes de dolor antes de cualquier llamada a IA externa; los datos de dolor se almacenan solo en el dispositivo salvo consentimiento explícito y el docente ve únicamente un semáforo agregado (Ley 25.326).
 - **OWASP API2 (Autenticación Rota):** Contraseñas obligatorias con PBKDF2-SHA256 + `hmac.compare_digest`, respuestas `401` uniformes anti-enumeración, tickets SSE de un solo uso (`?ticket=`, rechazando `?token=`), y `GET /v1/auth/personas` restringido a `platform_admin`.
-- **OWASP API3 (Exposición de Secretos y Multi-Tenancy):** PostgreSQL 16 con `ENABLE` y `FORCE ROW LEVEL SECURITY` sobre las 13 tablas de negocio, rol aplicativo `mgym_app` sin `BYPASSRLS`, aislamiento HTTP `404` entre tenants, variables fuera de Git y escaneo automático (`./infra/scripts/secret_scan.sh`).
+- **OWASP API3 (Exposición de Secretos y Multi-Tenancy):** Bóveda write-only cifrada con AES-256-GCM (`ai_provider_secret`, HKDF-SHA256, solo `platform_admin`, cabecera `x-goog-api-key`, cero read-back en API/logs), secretos fuera de Git (`.env` en `.gitignore`), escaneo automático (`./infra/scripts/secret_scan.sh`), y PostgreSQL 16 con `ENABLE` y `FORCE ROW LEVEL SECURITY` sobre las 13 tablas de negocio con rol `mgym_app` sin `BYPASSRLS` (aislamiento HTTP `404` entre tenants).
 - **OWASP API4 (DoS por Cuota / FinOps):** Rate limiting por IP/usuario con `429` + `Retry-After`, topes diarios/mensuales en USD (`ai_cost_ledger`), circuit breakers por proveedor y bitácora `audit_log` inmutable encadenada con SHA-256.
 - **Integridad XML/MEI:** Parser `defusedxml` (anti-XXE), rechazo de etiquetas `<svg>`, `<graphic>`, `<fig>`, `<symbolTable>` y `<!DOCTYPE>`, sanitización DOMPurify en frontend y cabeceras CSP estrictas en Caddy.
 
 ---
 
-## Suite de Pruebas (434 tests automatizados)
+## Suite de Pruebas (440 tests automatizados)
 
 ```bash
 # 1. Motor musical determinístico y emisor MEI 5.1 (348 tests)
 make test-engine
 
-# 2. Backend FastAPI, RLS, Auth PBKDF2, Gateway ADR-16 y H7 (42 tests)
+# 2. Backend FastAPI, RLS, Auth PBKDF2, Gateway ADR-16, H7 y bóveda AES-256-GCM H12 (45 tests)
 make test-backend
 
-# 3. Frontend React/TS, paridad del motor, H8/H9/H10/H11 (18 tests)
+# 3. Frontend React/TS, paridad del motor, H8/H9/H10/H11/H12 (19 tests)
 make test-frontend
 
 # 4. Escaneo de secretos y bundle compilado
 make secret-scan
 
-# 5. Suite adversarial y E2E sobre el stack Docker en vivo (26 tests: RLS, OWASP, AI fallback, Verovio I13-I15, Chrome E2E)
+# 5. Suite adversarial y E2E sobre el stack Docker en vivo (28 tests: RLS, OWASP, AI fallback, H12 vault, Verovio I13-I15, Chrome E2E)
 make test-qa
 ```
 
