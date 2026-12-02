@@ -1,8 +1,88 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient, parseSseChunkBuffer, setAccessToken } from '../api/client';
+import { DEFAULT_OFFLINE_PROFILE, DEFAULT_OFFLINE_USER, SEEDED_DEMO_PERSONAS } from '../api/demoFallback';
 import { offlineDb } from '../offline/db';
+import { AppProvider } from '../state/AppContext';
 
 describe('SSE Parser, Auth Header Hygiene & Offline IndexedDB Stores', () => {
+  it('bootstraps AppProvider once without re-firing readyz/personas/login in a loop', async () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    setAccessToken(null);
+    const counts: Record<string, number> = {};
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      counts[url] = (counts[url] ?? 0) + 1;
+      if (url === '/readyz') {
+        return new Response(
+          JSON.stringify({
+            status: 'ready',
+            db: 'ok',
+            engine_version: '1.0.0',
+            ai_execution_mode: 'hybrid_gemini',
+            ollama_reachable: true,
+            effective_level: 'L1',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/v1/auth/personas') {
+        return new Response(
+          JSON.stringify({ auth_mode: 'local', personas: SEEDED_DEMO_PERSONAS }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/v1/auth/login') {
+        return new Response(
+          JSON.stringify({
+            access_token: 'eyJ.test.token',
+            token_type: 'Bearer',
+            expires_in: 3600,
+            user: DEFAULT_OFFLINE_USER,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === '/v1/profile/technical') {
+        return new Response(JSON.stringify(DEFAULT_OFFLINE_PROFILE), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url === '/v1/routines') {
+        return new Response(JSON.stringify({ items: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    await act(async () => {
+      root.render(React.createElement(AppProvider, null, React.createElement('div', null, 'ok')));
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    expect(counts['/readyz']).toBe(1);
+    expect(counts['/v1/auth/personas']).toBe(1);
+    expect(counts['/v1/auth/login']).toBe(1);
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+    fetchSpy.mockRestore();
+    setAccessToken(null);
+  });
   it('parses multi-event SSE buffers, heartbeats, and partial chunks cleanly', () => {
     const chunk1 = ': heartbeat\n\nevent: progress\nid: 1\ndata: {"stage":"planning","progress_pct":45}\n\nevent: comple';
     const r1 = parseSseChunkBuffer(chunk1);

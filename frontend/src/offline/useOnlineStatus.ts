@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { offlineDb } from './db';
 
 export function useOnlineStatus() {
@@ -7,10 +7,10 @@ export function useOnlineStatus() {
   );
   const [pendingOutboxCount, setPendingOutboxCount] = useState<number>(0);
 
-  const refreshOutboxCount = async () => {
+  const refreshOutboxCount = useCallback(async () => {
     const items = await offlineDb.listOutbox();
     setPendingOutboxCount(items.length);
-  };
+  }, []);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -26,7 +26,7 @@ export function useOnlineStatus() {
       window.removeEventListener('offline', onOffline);
       window.clearInterval(timer);
     };
-  }, []);
+  }, [refreshOutboxCount]);
 
   return { isOnline, pendingOutboxCount, refreshOutboxCount };
 }

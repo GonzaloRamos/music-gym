@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiClient, flushOfflineOutbox, getAccessToken, setAccessToken } from '../api/client';
 import {
   DEFAULT_OFFLINE_PROFILE,
@@ -90,6 +90,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [stageMode, setStageMode] = useState<boolean>(false);
   const [textScale, setTextScale] = useState<TextScale>('M');
   const [completedSession, setCompletedSession] = useState<CompletedSessionContext | null>(null);
+  const bootStartedRef = useRef<boolean>(false);
 
   // Reflect Stage Mode & Text Scale on documentElement
   useEffect(() => {
@@ -207,8 +208,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [hydrateAfterAuth, noteNaming, personas]
   );
 
-  // Initial bootstrap: check readyz, fetch personas, restore session or auto-login Lucía
+  // Initial bootstrap: check readyz, fetch personas, restore session or auto-login Lucía (runs strictly once)
   useEffect(() => {
+    if (bootStartedRef.current) return;
+    bootStartedRef.current = true;
     let active = true;
     const boot = async () => {
       try {
@@ -251,6 +254,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void boot();
     return () => {
       active = false;
+      bootStartedRef.current = false;
     };
   }, [hydrateAfterAuth]);
 
