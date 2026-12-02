@@ -4,7 +4,7 @@ COMPOSE := docker compose
 OLLAMA_MODEL ?= qwen2.5:1.5b
 PYTHON ?= python3
 
-.PHONY: help up down logs seed test test-engine test-backend test-frontend test-qa ollama-pull secret-scan pdf
+.PHONY: help up up-ollama down logs seed test test-engine test-backend test-frontend test-qa ollama-pull secret-scan pdf
 
 help: ## Show available Music Gym targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -12,6 +12,10 @@ help: ## Show available Music Gym targets
 up: ## Build and start the hardened Stage 0 stack (Postgres, API, Worker, Caddy on :8080)
 	@test -f .env || (cp .env.example .env && echo "[make up] Created .env from .env.example")
 	$(COMPOSE) up --build -d
+
+up-ollama: ## Build and start Stage 0 stack with containerized Ollama on internal network
+	@test -f .env || (cp .env.example .env && echo "[make up-ollama] Created .env from .env.example")
+	OLLAMA_BASE_URL=http://ollama:11434 $(COMPOSE) --profile ollama up --build -d
 
 down: ## Stop and remove the Stage 0 stack containers
 	$(COMPOSE) down

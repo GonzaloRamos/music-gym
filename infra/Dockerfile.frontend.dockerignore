@@ -1,0 +1,16 @@
+# BuildKit Dockerfile-specific ignore for infra/Dockerfile.frontend
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+frontend/dist
+frontend/.vite
+frontend/coverage
+engine
+backend
+contracts
+tests
+entrega2
+pgdata
+blobs

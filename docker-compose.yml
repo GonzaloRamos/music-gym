@@ -168,9 +168,32 @@ services:
     networks:
       - mgym_internal
 
+  # Optional self-contained Ollama SLM runtime for Linux hosts whose local Ollama
+  # binds 127.0.0.1 only. Activate with:
+  #   OLLAMA_BASE_URL=http://ollama:11434 docker compose --profile ollama up -d
+  ollama:
+    image: ollama/ollama:latest
+    profiles:
+      - ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    networks:
+      - mgym_internal
+
 volumes:
   pgdata:
   blobs:
+  ollama_data:
 
 networks:
   mgym_internal:
