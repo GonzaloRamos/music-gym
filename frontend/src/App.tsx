@@ -32,12 +32,14 @@ const ActiveScreen: React.FC = () => {
     user.role === 'teacher' || user.role === 'school_admin' || user.role === 'platform_admin';
   const canViewAdmin = user.role === 'platform_admin' || user.role === 'school_admin';
 
+  const isPlayer = view === 'player';
+
   return (
-    <div className="app-shell">
-      <NavShell />
+    <div className={`app-shell ${isPlayer ? 'app-shell-player' : ''}`}>
+      {!isPlayer && <NavShell />}
       <main
         id="main-content"
-        className={`main-content ${view === 'player' ? 'player-fullscreen' : ''}`}
+        className={`main-content ${isPlayer ? 'player-fullscreen' : ''}`}
       >
         {view === 'home' && <HomeView />}
         {view === 'onboarding' && <OnboardingRampView />}

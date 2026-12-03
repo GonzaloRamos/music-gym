@@ -44,9 +44,14 @@ self.onmessage = async (event: MessageEvent<VerovioRenderRequest>) => {
     const safeRoundId = req.roundId.replace(/[^a-zA-Z0-9_-]/g, '');
 
     tk.setOptions({
-      scale: req.scale || 42,
-      pageWidth: req.layoutMode === 'ribbon' ? Math.max(2400, req.pageWidth * 2) : Math.max(900, req.pageWidth),
-      pageHeight: 1400,
+      scale: req.scale || 52,
+      pageWidth: req.layoutMode === 'ribbon' ? Math.max(2400, req.pageWidth * 2) : Math.max(1180, req.pageWidth),
+      pageHeight: 1600,
+      adjustPageHeight: true,
+      pageMarginTop: 18,
+      pageMarginBottom: 18,
+      pageMarginLeft: 18,
+      pageMarginRight: 18,
       breaks: req.layoutMode === 'ribbon' ? 'none' : 'auto',
       footer: 'none',
       header: 'none',

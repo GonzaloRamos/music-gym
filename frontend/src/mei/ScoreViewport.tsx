@@ -2,12 +2,14 @@
  * Music Gym — Verovio 6.4.1 Dual Staff + TAB Score Viewport
  * - Offloads Verovio WASM rendering to dedicated verovio.worker.ts
  * - Lazy-loads 1 round at a time via mdivXPathQuery + expandNever
- * - MANDATORY DOMPurify sanitization on EVERY SVG before DOM insertion
- * - Caches rendered SVG in IndexedDB (`renders` store)
- * - Syncs dual highlight ([noteId, noteId + "t"]) & vertical playhead via DOM refs (zero SVG re-render on tempo change!)
+ * - MANDATORY DOMPurify sanitization (preserving safe internal SMuFL <use href="#..."/>)
+ * - Caches rendered SVG in IndexedDB (`renders` store, cache-busted v6.4.1-glyphs-v2)
+ * - Uses real Verovio SVG across all 3 notation views (dual / tab / staff)
+ * - Syncs dual highlight ([noteId, noteId + "t"]) & vertical playhead via DOM refs (zero SVG re-render on tempo change)
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SUBDIV_LABELS } from '../i18n/esAR';
 import type { InstrumentType, ManifestRound } from '../types/api';
 import { offlineDb } from '../offline/db';
 import { buildFallbackDualSvg } from './fallbackTabSvg';
@@ -19,6 +21,7 @@ export interface ScoreViewportProps {
   contentHash: string;
   round: ManifestRound;
   instrument: InstrumentType;
+  effectiveBpm: number;
   activeNoteId: string | null;
   activeTabNoteId: string | null;
   layoutMode: 'page' | 'ribbon';
@@ -47,6 +50,7 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
   contentHash,
   round,
   instrument,
+  effectiveBpm,
   activeNoteId,
   activeTabNoteId,
   layoutMode,
@@ -65,23 +69,17 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
     return sanitizeVerovioSvg(raw);
   }, [round, instrument, notationView]);
 
-  // Render MEI round in Verovio 6.4.1 Web Worker when dual notation + MEI XML are available
+  // Render MEI round in Verovio 6.4.1 Web Worker for ALL notation views (dual / tab / staff)
   useEffect(() => {
     let cancelled = false;
 
-    if (!meiXml || notationView !== 'dual') {
+    if (!meiXml) {
       setVerovioSvg(null);
-      setRenderEngineLabel(
-        notationView === 'tab'
-          ? 'Vista solo tablatura'
-          : notationView === 'staff'
-            ? 'Vista solo pentagrama'
-            : 'Partitura y tablatura'
-      );
+      setRenderEngineLabel('Partitura y tablatura');
       return;
     }
 
-    const cacheKey = `${contentHash}:${round.round_id}:${layoutMode}:v6.4.1`;
+    const cacheKey = `${contentHash}:${round.round_id}:${layoutMode}:v6.4.1-glyphs-v2`;
 
     const run = async () => {
       const cached = await offlineDb.getRender(cacheKey);
@@ -129,8 +127,8 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
         meiXml,
         roundId: round.round_id,
         layoutMode,
-        pageWidth: 1180,
-        scale: 44,
+        pageWidth: 1280,
+        scale: 52,
       };
       worker.postMessage(req);
     };
@@ -140,16 +138,15 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [meiXml, contentHash, round.round_id, layoutMode, notationView]);
+  }, [meiXml, contentHash, round.round_id, layoutMode]);
 
-  const displayedSvg = verovioSvg && notationView === 'dual' ? verovioSvg : fallbackSvg;
+  const displayedSvg = verovioSvg ?? fallbackSvg;
 
   // Dual-staff note highlighting ([id, id + "t"]) + vertical playhead synced to cursor
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    // Clear previous active classes
     for (const oldId of lastHighlightedRef.current) {
       const prevEl = container.querySelector<SVGElement>(`[id="${CSS.escape(oldId)}"]`);
       if (prevEl) prevEl.classList.remove('mgym-active-note');
@@ -172,7 +169,6 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
     }
     lastHighlightedRef.current = nextIds;
 
-    // Position vertical playhead over active note
     const playhead = playheadRef.current;
     if (playhead && anchorRect) {
       const containerRect = container.getBoundingClientRect();
@@ -180,7 +176,6 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
       playhead.style.transform = `translateX(${Math.max(4, Math.round(x))}px)`;
       playhead.style.opacity = '1';
 
-      // Ribbon auto-scroll (disabled when prefers-reduced-motion is set — uses page flip per WCAG 2.3.3)
       const reducedMotion =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -195,17 +190,33 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
     }
   }, [activeNoteId, activeTabNoteId, displayedSvg, layoutMode]);
 
+  const subdivLabel = SUBDIV_LABELS[round.subdiv] ?? `${round.subdiv}/pulso`;
+  const viewLabel =
+    notationView === 'dual' ? 'Pentagrama + TAB' : notationView === 'tab' ? 'Solo TAB' : 'Solo Pentagrama';
+
   return (
-    <div>
-      <div className="row-between" style={{ marginBottom: '0.4rem' }}>
-        <span className="section-label">
-          PATRÓN · {round.label}
-        </span>
+    <div className="score-stage-wrap">
+      <div className="score-engraved-header">
+        <div className="row" style={{ gap: '0.6rem' }}>
+          <span className="score-tempo-mark mono" data-testid="score-tempo-mark">
+            ♩ = {effectiveBpm} BPM
+          </span>
+          <span className="score-meter-pill mono">
+            Compás {round.meter_count}/{round.meter_unit}
+          </span>
+          <span className="badge badge-petrol">{subdivLabel}</span>
+          <strong style={{ fontSize: '0.94rem', color: 'var(--ink)' }}>{round.label}</strong>
+        </div>
         <span className="badge badge-petrol" aria-live="polite">
-          {workerLoading ? 'Preparando partitura…' : renderEngineLabel}
+          {workerLoading ? 'Preparando partitura…' : `${viewLabel} · ${renderEngineLabel}`}
         </span>
       </div>
-      <div className="score-viewport" ref={containerRef} data-testid="score-viewport">
+
+      <div
+        className={`score-viewport notation-mode-${notationView}`}
+        ref={containerRef}
+        data-testid="score-viewport"
+      >
         <div
           ref={playheadRef}
           className="score-playhead-line"
@@ -213,7 +224,10 @@ export const ScoreViewport: React.FC<ScoreViewportProps> = ({
           aria-hidden="true"
         />
         {/* Sanitized strictly through DOMPurify (sanitizeVerovioSvg) */}
-        <div dangerouslySetInnerHTML={{ __html: displayedSvg }} />
+        <div
+          className="score-svg-host"
+          dangerouslySetInnerHTML={{ __html: displayedSvg }}
+        />
       </div>
     </div>
   );

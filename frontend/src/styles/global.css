@@ -566,8 +566,19 @@ code,
 }
 
 .main-content.player-fullscreen {
-  max-width: 1520px;
-  padding: 0.75rem 1rem 1.25rem;
+  max-width: none;
+  padding: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell-player {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 
 /* Cards & Panels */
@@ -910,8 +921,175 @@ table.data-table tbody tr:nth-child(even) td {
 }
 
 /* =============================================================================
- * Atril Player Specific Layout (Hands-Free, Readable at 1-1.5m, >=64px targets)
+ * Self-Contained Zero-Scroll Score-Centered Atril Layout (H14 + H15)
  * ============================================================================= */
+
+.atril-viewport {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  gap: 0.55rem;
+  padding: 0.55rem 0.85rem 0.65rem;
+  background: var(--surface);
+}
+
+.atril-top-bar {
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0.45rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.atril-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.atril-center-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 295px;
+  gap: 0.65rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.atril-score-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.75rem 0.9rem;
+}
+
+.score-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.score-engraved-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+}
+
+.score-tempo-mark {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--petrol);
+}
+
+.score-meter-pill {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.atril-mixer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--line);
+}
+
+.atril-shortcut-legend {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.atril-annex-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.atril-timer-compact {
+  border: 2px solid var(--petrol);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.75rem;
+  text-align: center;
+  background: var(--surface-elevated);
+}
+
+.atril-timer-digits-sm {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 2.35rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.atril-timer-digits-sm.countdown-urgent {
+  color: var(--ai-orange);
+}
+
+.atril-bpm-compact {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--petrol);
+  line-height: 1;
+}
+
+.atril-annex-block {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.atril-annex-next {
+  margin-top: auto;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+}
+
+.atril-transport-dock {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1.15fr 0.85fr;
+  gap: 0.55rem;
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0.45rem 0.6rem;
+}
+
+.atril-dock-btn {
+  min-height: 48px;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.atril-dock-valve {
+  border-color: var(--warn-amber);
+  background: var(--warn-amber-soft);
+  color: var(--warn-amber);
+}
 
 .atril-shell {
   display: flex;
@@ -1114,13 +1292,40 @@ table.data-table tbody tr:nth-child(even) td {
 /* Verovio SVG Score Container & Active Cursor Highlighting */
 .score-viewport {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: #ffffff;
-  padding: 0.5rem;
-  min-height: 220px;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-svg-host {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-svg-host svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+/* Notation view toggles on real Verovio dual-staff SVGs */
+.score-viewport.notation-mode-tab svg g.staff:first-of-type {
+  opacity: 0.08;
+}
+
+.score-viewport.notation-mode-staff svg g.staff:nth-of-type(2) {
+  opacity: 0.08;
 }
 
 [data-stage-mode='true'] .score-viewport {
@@ -1134,8 +1339,9 @@ table.data-table tbody tr:nth-child(even) td {
 
 [data-stage-mode='true'] .score-viewport svg g.page-margin,
 [data-stage-mode='true'] .score-viewport svg path,
+[data-stage-mode='true'] .score-viewport svg use,
 [data-stage-mode='true'] .score-viewport svg text {
-  fill: #dbe5ef;
+  fill: #e4ebf2;
   stroke: #9ab0c4;
 }
 
@@ -1244,6 +1450,23 @@ table.data-table tbody tr:nth-child(even) td {
 }
 
 /* Responsive Breakpoints */
+@media (max-width: 1023px) {
+  .main-content.player-fullscreen,
+  .app-shell-player,
+  .atril-viewport {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .atril-center-stage {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .atril-transport-dock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 960px) {
   .grid-2,
   .grid-3,

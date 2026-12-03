@@ -1,18 +1,18 @@
 /**
- * Music Gym — Hands-Free Atril Player (UX Principles 2, 3, 4, 5, 6)
- * - ZERO modals, ZERO upsells, ZERO AI calls during playback
- * - Screen Wake Lock + auto-pause on tab hide (resumes with 1-bar count-in)
- * - Bluetooth pedal / keyboard support: ArrowLeft (repeat stage), Space/ArrowRight (pause + count-in), ArrowDown/n (skip)
- * - >= 64px ergonomic bottom touch zone
- * - Live Verovio 6.4.1 dual staff+TAB + rAF cursor sync + live manual tempo slider (ZERO SVG re-render!)
- * - WCAG 2.3.1 pulse safety (<= 3 flashes/s: above 180 BPM flashes beat 1 only)
- * - Immediate «Siento molestia» cooldown valve
+ * Music Gym — Self-Contained Zero-Scroll Score-Centered Atril Player (H14 + H15)
+ * - 3-row viewport-locked layout on desktop (>=1024px):
+ *     Row 1: Slim Top Bar (~62px) with Salir, Routine Switcher, Round info, Restan, View/Notation/Stage toggles + 3-phase bar
+ *     Row 2: 1fr Main Stage — Giant Verovio 6.4.1 Score/TAB Hero (~75%) + Compact Right Annex Rail (290px)
+ *     Row 3: Fixed Bottom Transport Dock (~62px, ALWAYS visible, zero scroll!)
+ * - Syncs initial BPM/stage immediately from currentRound.passes[0]
+ * - Keyboard & Bluetooth pedal support: ArrowLeft (repeat stage), Space/ArrowRight (play/pause + count-in), ArrowDown/n (next)
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  CheckSquare,
   FastForward,
   Moon,
   Pause,
@@ -30,7 +30,6 @@ import {
   formatMmSs,
   formatNotasPorSegundo,
   PHASE_SHORT_LABELS,
-  SUBDIV_LABELS,
   TECHNIQUE_LABELS,
 } from '../../i18n/esAR';
 import { ScoreViewport } from '../../mei/ScoreViewport';
@@ -44,6 +43,8 @@ export const AtrilPlayerView: React.FC = () => {
     activeMeiXml,
     backendConnected,
     isOnline,
+    noteNaming,
+    setNoteNaming,
     stageMode,
     setStageMode,
     selectRoutine,
@@ -55,6 +56,10 @@ export const AtrilPlayerView: React.FC = () => {
   const rounds = manifest.rounds;
 
   const [roundIdx, setRoundIdx] = useState<number>(0);
+  const currentRound = rounds[Math.min(roundIdx, Math.max(0, rounds.length - 1))];
+  const nextRound = rounds[roundIdx + 1] ?? null;
+  const initialPass = currentRound?.passes[0];
+
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isCountIn, setIsCountIn] = useState<boolean>(false);
   const [countInBeat, setCountInBeat] = useState<number>(0);
@@ -66,13 +71,13 @@ export const AtrilPlayerView: React.FC = () => {
   const [wakeLockActive, setWakeLockActive] = useState<boolean>(false);
   const [valveBanner, setValveBanner] = useState<string | null>(null);
 
-  // Real-time playback state updated from rAF cursor lookup
+  // Real-time playback state — initialized from currentRound.passes[0] (never stale 60!)
   const [elapsedRoundS, setElapsedRoundS] = useState<number>(0);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [activeTabNoteId, setActiveTabNoteId] = useState<string | null>(null);
-  const [currentStageLabel, setCurrentStageLabel] = useState<string>('Lento');
-  const [currentStageId, setCurrentStageId] = useState<string>('');
-  const [currentBpm, setCurrentBpm] = useState<number>(60);
+  const [currentStageLabel, setCurrentStageLabel] = useState<string>(initialPass?.stage_label ?? 'Continuo');
+  const [currentStageId, setCurrentStageId] = useState<string>(initialPass?.stage_id ?? '');
+  const [currentBpm, setCurrentBpm] = useState<number>(initialPass?.bpm ?? 72);
 
   const sessionIdRef = useRef<string>(generateUuid());
   const sessionStartedAtRef = useRef<string>(new Date().toISOString());
@@ -84,8 +89,17 @@ export const AtrilPlayerView: React.FC = () => {
   const announcedNextRoundRef = useRef<boolean>(false);
   const wakeLockSentinelRef = useRef<{ release: () => Promise<void> } | null>(null);
 
-  const currentRound = rounds[Math.min(roundIdx, Math.max(0, rounds.length - 1))];
-  const nextRound = rounds[roundIdx + 1] ?? null;
+  // Sync BPM & stage immediately whenever active routine or round changes (while stopped)
+  useEffect(() => {
+    const firstPass = currentRound?.passes[0];
+    if (!firstPass) return;
+    if (!isPlaying) {
+      setCurrentBpm(firstPass.bpm);
+      setCurrentStageId(firstPass.stage_id);
+      setCurrentStageLabel(firstPass.stage_label);
+      lastStageIdRef.current = firstPass.stage_id;
+    }
+  }, [activeRoutine.id, roundIdx, currentRound, isPlaying]);
 
   // Unique tempo stages in current round for boxed Tempo Ladder UI
   const stages = useMemo(() => {
@@ -111,7 +125,6 @@ export const AtrilPlayerView: React.FC = () => {
     return Array.from(seen.values());
   }, [currentRound]);
 
-  // Register practice session once on first play (online or offline outbox)
   const ensureSessionRegistered = useCallback(async () => {
     if (sessionRegisteredRef.current) return;
     sessionRegisteredRef.current = true;
@@ -138,7 +151,7 @@ export const AtrilPlayerView: React.FC = () => {
     });
   }, [activeRoutine.version_id, backendConnected, isOnline]);
 
-  // Acquire / release Wake Lock while playing
+  // Wake Lock while playing
   useEffect(() => {
     let active = true;
     const manageWakeLock = async () => {
@@ -256,7 +269,6 @@ export const AtrilPlayerView: React.FC = () => {
     }
   }, [currentRound, currentStageId, finishSession, roundIdx, rounds.length, stages, startRoundPlayback]);
 
-  // «Siento molestia» immediate cooldown valve (UX Principle 6)
   const handleDiscomfortValve = useCallback(() => {
     const cooldownIdx = rounds.findIndex((r) => r.phase === 'cooldown');
     if (cooldownIdx >= 0 && roundIdx < cooldownIdx) {
@@ -268,7 +280,7 @@ export const AtrilPlayerView: React.FC = () => {
     }
   }, [finishSession, roundIdx, rounds, startRoundPlayback]);
 
-  // Auto-pause on tab hidden / incoming call (UX Principle 5)
+  // Auto-pause on tab hidden
   useEffect(() => {
     const onVisChange = () => {
       if (document.hidden && isPlaying) {
@@ -281,7 +293,6 @@ export const AtrilPlayerView: React.FC = () => {
     return () => document.removeEventListener('visibilitychange', onVisChange);
   }, [isPlaying]);
 
-  // Subscribe to sample-accurate AudioWorklet beats
   useEffect(() => {
     return sharedAudioEngine.onBeat((ev) => {
       if (ev.isCountIn) {
@@ -294,7 +305,7 @@ export const AtrilPlayerView: React.FC = () => {
     });
   }, []);
 
-  // Keyboard & Bluetooth pedal shortcuts (ArrowLeft repeat, Space/ArrowRight pause+count-in, ArrowDown/n skip)
+  // Keyboard & Bluetooth pedal shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -315,7 +326,6 @@ export const AtrilPlayerView: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleRepeatStage, handleSkipNext, handleTogglePlayPause]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       sharedAudioEngine.stop();
@@ -325,7 +335,7 @@ export const AtrilPlayerView: React.FC = () => {
     };
   }, []);
 
-  // requestAnimationFrame cursor loop (hardware output timestamp -> passes -> dual staff highlight)
+  // requestAnimationFrame cursor loop
   useEffect(() => {
     if (!isPlaying || !currentRound) return;
     let rafId = 0;
@@ -361,7 +371,6 @@ export const AtrilPlayerView: React.FC = () => {
       setCurrentStageId(lookup.stageId);
       setCurrentBpm(lookup.bpm);
 
-      // Trigger plucked synth note on note transitions
       if (lookup.activeNoteId) {
         sharedAudioEngine.triggerPluckedNoteIfNew(
           noteById.get(lookup.activeNoteId) ?? null,
@@ -369,7 +378,6 @@ export const AtrilPlayerView: React.FC = () => {
         );
       }
 
-      // Tempo ladder automatic stage transition
       if (lookup.stageId && lookup.stageId !== lastStageIdRef.current) {
         lastStageIdRef.current = lookup.stageId;
         sharedAudioEngine.setTempo(lookup.bpm, manualFactorRef.current);
@@ -379,7 +387,6 @@ export const AtrilPlayerView: React.FC = () => {
         );
       }
 
-      // Announce upcoming round ~6s before round ends (never on beat 1)
       const remainingInRound = (lastPassEnd - effectiveT) / Math.max(0.25, manualFactorRef.current);
       if (nextRound && !announcedNextRoundRef.current && remainingInRound <= 6 && remainingInRound > 1) {
         announcedNextRoundRef.current = true;
@@ -397,7 +404,6 @@ export const AtrilPlayerView: React.FC = () => {
     return () => window.cancelAnimationFrame(rafId);
   }, [currentRound, finishSession, isPlaying, nextRound, roundIdx, rounds.length, startRoundPlayback]);
 
-  // Manual tempo slider change — live q<->t rescale with ZERO Verovio SVG re-render!
   const handleManualFactorChange = (nextFactor: number) => {
     manualFactorRef.current = nextFactor;
     setManualFactor(nextFactor);
@@ -423,7 +429,6 @@ export const AtrilPlayerView: React.FC = () => {
     );
   }
 
-  // Compute remaining stage seconds & total remaining routine seconds
   const activeStageObj = stages.find((s) => s.stage_id === currentStageId) ?? stages[0];
   const effectiveElapsed = elapsedRoundS * manualFactor;
   const stageRemainingS = activeStageObj
@@ -438,16 +443,14 @@ export const AtrilPlayerView: React.FC = () => {
   const effectiveBpm = Math.round(currentBpm * manualFactor);
   const effectiveNps = Number(((effectiveBpm * currentRound.subdiv) / 60).toFixed(1));
   const isUrgentCountdown = isPlaying && !isCountIn && stageRemainingS <= 10;
-
-  // WCAG 2.3.1: max 3 flashes/s -> above 180 BPM flash ONLY beat 1!
   const flashAllBeats = effectiveBpm <= 180;
 
   return (
-    <div className="atril-shell" data-testid="atril-player">
-      {/* Top Distraction-Free Atril Header */}
-      <div className="card" style={{ padding: '0.75rem 1rem' }}>
-        <div className="row-between">
-          <div className="row">
+    <div className="atril-viewport" data-testid="atril-player">
+      {/* ROW 1: Slim Self-Contained Top Bar + Integrated 3-Phase Progress Bar */}
+      <header className="atril-top-bar">
+        <div className="atril-top-row">
+          <div className="row" style={{ gap: '0.5rem' }}>
             <button
               type="button"
               className="btn btn-sm btn-ghost"
@@ -457,9 +460,10 @@ export const AtrilPlayerView: React.FC = () => {
                 setView('home');
               }}
             >
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowLeft size={15} aria-hidden="true" />
               Salir
             </button>
+
             <select
               className="select"
               aria-label="Cambiar práctica desde el atril"
@@ -467,7 +471,7 @@ export const AtrilPlayerView: React.FC = () => {
               value={activeRoutine.id}
               disabled={isPlaying}
               title={isPlaying ? 'Pausá para cambiar de práctica' : 'Cambiar práctica sin salir del atril'}
-              style={{ minHeight: 36, padding: '0.25rem 0.6rem', fontWeight: 700, color: 'var(--petrol)' }}
+              style={{ minHeight: 34, padding: '0.2rem 0.55rem', fontWeight: 700, color: 'var(--petrol)', fontSize: '0.86rem' }}
               onChange={async (e) => {
                 const nextId = e.target.value;
                 sharedAudioEngine.stop();
@@ -484,20 +488,23 @@ export const AtrilPlayerView: React.FC = () => {
                 </option>
               ))}
             </select>
+
+            <span className="badge badge-petrol">
+              Round {roundIdx + 1}/{rounds.length} · {TECHNIQUE_LABELS[currentRound.technique]}
+            </span>
+
             <span className="badge badge-petrol mono">
               Restan {formatMmSs(totalRemainingS)}
             </span>
-          </div>
 
-          <div className="row">
             {wakeLockActive && (
               <span className="badge badge-det" title="Pantalla activa sin bloqueo automático">
-                Pantalla fija ON
+                Pantalla fija
               </span>
             )}
-            <span className="badge badge-petrol" title="Funciona con teclado o pedal Bluetooth">
-              Pedal / Teclado
-            </span>
+          </div>
+
+          <div className="row" style={{ gap: '0.35rem' }}>
             <button
               type="button"
               className="btn btn-sm"
@@ -505,14 +512,22 @@ export const AtrilPlayerView: React.FC = () => {
                 setNotationView((v) => (v === 'dual' ? 'tab' : v === 'tab' ? 'staff' : 'dual'))
               }
             >
-              Vista: {notationView === 'dual' ? 'Pentagrama + TAB' : notationView === 'tab' ? 'Solo TAB' : 'Solo Pentagrama'}
+              {notationView === 'dual' ? 'Pentagrama + TAB' : notationView === 'tab' ? 'Solo TAB' : 'Solo Pentagrama'}
             </button>
             <button
               type="button"
               className="btn btn-sm"
               onClick={() => setLayoutMode((m) => (m === 'page' ? 'ribbon' : 'page'))}
             >
-              {layoutMode === 'page' ? 'Modo Página' : 'Modo Cinta'}
+              {layoutMode === 'page' ? 'Página' : 'Cinta'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setNoteNaming(noteNaming === 'cde' ? 'doremi' : 'cde')}
+              title="Alternar cifrado C-D-E / Do-Re-Mi"
+            >
+              <span className="mono">{noteNaming === 'cde' ? 'C-D-E' : 'Do-Re-Mi'}</span>
             </button>
             <button
               type="button"
@@ -521,13 +536,13 @@ export const AtrilPlayerView: React.FC = () => {
               aria-pressed={stageMode}
             >
               {stageMode ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
-              {stageMode ? 'Día' : 'Modo Escenario'}
+              {stageMode ? 'Día' : 'Escenario'}
             </button>
           </div>
         </div>
 
-        {/* 3-Phase Progress Bar (CALOR | NÚCLEO | CALMA) */}
-        <div className="atril-phase-bar" style={{ marginTop: '0.65rem' }} aria-label="Progreso de fases">
+        {/* Integrated Slim 3-Phase Bar */}
+        <div className="atril-phase-bar" style={{ height: 16 }} aria-label="Progreso de fases">
           {(['warmup', 'core', 'cooldown'] as const).map((ph) => {
             const pct =
               ph === 'warmup'
@@ -563,111 +578,159 @@ export const AtrilPlayerView: React.FC = () => {
             );
           })}
         </div>
-      </div>
+      </header>
 
-      {valveBanner && (
-        <div className="callout warn" role="status">
-          {valveBanner}
-        </div>
-      )}
+      {/* ROW 2: 1fr Main Stage — Score/TAB Hero on Left/Center (~75%), Compact Annex Rail on Right (290px) */}
+      <div className="atril-center-stage">
+        {/* CENTER HERO: Partitura + TAB */}
+        <section className="card atril-score-panel" aria-label="Partitura y tablatura sincronizada">
+          {valveBanner && (
+            <div className="callout warn" role="status" style={{ padding: '0.45rem 0.75rem', fontSize: '0.84rem' }}>
+              {valveBanner}
+            </div>
+          )}
 
-      {/* Main Split Stage: Left = Timer + Tempo Ladder; Right = Live Verovio MEI+TAB */}
-      <div className="atril-stage-grid">
-        {/* Left: Timer, Tempo Ladder & Manual Tempo Slider */}
-        <section className="card stack" aria-label="Temporizador y escalera de tempo">
-          <div className="row-between">
-            <span className="section-label">
-              ROUND {roundIdx + 1}/{rounds.length} · {TECHNIQUE_LABELS[currentRound.technique]}
-            </span>
-            <span className="badge badge-petrol">
-              {SUBDIV_LABELS[currentRound.subdiv] ?? `${currentRound.subdiv}/pulso`}
+          <ScoreViewport
+            meiXml={activeMeiXml}
+            contentHash={manifest.content_hash}
+            round={currentRound}
+            instrument={manifest.instrument.type}
+            effectiveBpm={effectiveBpm}
+            activeNoteId={activeNoteId}
+            activeTabNoteId={activeTabNoteId}
+            layoutMode={layoutMode}
+            notationView={notationView}
+          />
+
+          {/* Compact Audio Mixer Strip at bottom of score hero */}
+          <div className="atril-mixer-bar">
+            <div className="row" style={{ gap: '0.35rem' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${!mix.metronomeMuted ? 'btn-primary' : ''}`}
+                onClick={() => updateMix({ metronomeMuted: !mix.metronomeMuted })}
+                aria-pressed={!mix.metronomeMuted}
+              >
+                {mix.metronomeMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                Metrónomo
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${mix.synthEnabled ? 'btn-primary' : ''}`}
+                onClick={() => updateMix({ synthEnabled: !mix.synthEnabled })}
+                aria-pressed={mix.synthEnabled}
+              >
+                Guitarra/Bajo
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${mix.padEnabled ? 'btn-primary' : ''}`}
+                onClick={() => updateMix({ padEnabled: !mix.padEnabled })}
+                aria-pressed={mix.padEnabled}
+              >
+                Pad ({currentRound.harmony_chords[0]?.symbol ?? 'Am'})
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${mix.voiceCuesEnabled ? 'btn-primary' : ''}`}
+                onClick={() => updateMix({ voiceCuesEnabled: !mix.voiceCuesEnabled })}
+                aria-pressed={mix.voiceCuesEnabled}
+              >
+                Voz guía
+              </button>
+            </div>
+            <span className="atril-shortcut-legend mono">
+              Espacio: Pausa · ← Repetir · ↓/N: Siguiente
             </span>
           </div>
+        </section>
 
-          <h1 style={{ fontSize: '1.35rem', color: 'var(--petrol)' }}>{currentRound.label}</h1>
-
-          {/* Giant Stage Timer Box (readable at 1–1.5m) */}
-          <div className="atril-timer-box">
+        {/* RIGHT ANNEX RAIL: Timer, BPM, Pulse, Tempo Ladder, Live Speed & Next Round */}
+        <aside className="card atril-annex-rail" aria-label="Controles anexos de tiempo y velocidad">
+          {/* Compact Stage Timer */}
+          <div className="atril-timer-compact">
             {isCountIn ? (
               <>
-                <div className="atril-timer-digits" style={{ color: 'var(--ai-orange)' }}>
+                <div className="atril-timer-digits-sm" style={{ color: 'var(--ai-orange)' }}>
                   {countInBeat || 1}
                 </div>
-                <div className="section-label" style={{ marginTop: '0.3rem' }}>
-                  CUENTA DE ENTRADA · PREPARATE
-                </div>
+                <div className="section-label">CUENTA DE ENTRADA</div>
               </>
             ) : (
               <>
                 <div
-                  className={`atril-timer-digits ${isUrgentCountdown ? 'countdown-urgent' : ''}`}
+                  className={`atril-timer-digits-sm ${isUrgentCountdown ? 'countdown-urgent' : ''}`}
                   data-testid="stage-timer"
                 >
                   {formatMmSs(stageRemainingS)}
                 </div>
-                <div className="section-label" style={{ marginTop: '0.3rem' }}>
-                  {isUrgentCountdown ? '¡CAMBIO EN BREVE!' : `RESTAN EN ETAPA ${currentStageLabel.toUpperCase()}`}
+                <div className="section-label">
+                  {isUrgentCountdown ? '¡CAMBIO EN BREVE!' : `ETAPA ${currentStageLabel.toUpperCase()}`}
                 </div>
               </>
             )}
           </div>
 
-          {/* Boxed Tempo Ladder (not color-only — active stage boxed & uppercase!) */}
-          <div className="tempo-ladder" aria-label="Escalera de tempo del round">
-            {stages.map((st, idx) => {
-              const isAct = st.stage_id === currentStageId || (!currentStageId && idx === 0);
-              return (
-                <React.Fragment key={st.stage_id}>
-                  <span className={`tempo-ladder-step ${isAct ? 'active' : ''}`}>
-                    {st.stage_label} {Math.round(st.bpm * manualFactor)}
-                  </span>
-                  {idx < stages.length - 1 && <span aria-hidden="true">›</span>}
-                </React.Fragment>
-              );
-            })}
-          </div>
-
-          {/* BPM & notas/s Readout + WCAG 2.3.1 Beat Pulse */}
-          <div className="row-between">
-            <div>
-              <div className="atril-bpm-readout" data-testid="atril-bpm">
-                {effectiveBpm} BPM
-              </div>
-              <div className="mono" style={{ fontSize: '0.92rem', color: 'var(--muted)' }}>
-                {formatNotasPorSegundo(effectiveNps)} · Compás {currentRound.meter_count}/{currentRound.meter_unit}
-              </div>
-            </div>
-
-            <div>
-              <div className="section-label" style={{ marginBottom: '0.25rem' }}>
-                PULSO {flashAllBeats ? '' : '(>180 BPM: solo tiempo 1)'}
-              </div>
-              <div className="beat-pulse-strip" aria-label={`Pulso ${activeBeat} de ${currentRound.meter_count}`}>
-                {Array.from({ length: currentRound.meter_count }, (_, idx) => {
-                  const beatNum = idx + 1;
-                  const lit = isPlaying && activeBeat === beatNum && (flashAllBeats || beatNum === 1);
-                  return (
-                    <span
-                      key={beatNum}
-                      className={`beat-box ${lit ? 'active' : ''} ${beatNum === 1 ? 'accent' : ''}`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Manual Tempo Slider (zero Verovio SVG re-render — live q<->t rescale!) */}
-          <div className="field" style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--line)' }}>
+          {/* Live BPM + notas/s + Beat Pulse */}
+          <div className="atril-annex-block">
             <div className="row-between">
-              <label htmlFor="manual-tempo-slider">
-                Ajuste de velocidad en vivo
+              <div className="atril-bpm-compact" data-testid="atril-bpm">
+                {effectiveBpm} <span style={{ fontSize: '0.9rem' }}>BPM</span>
+              </div>
+              <span className="mono" style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
+                {formatNotasPorSegundo(effectiveNps)}
+              </span>
+            </div>
+
+            <div className="beat-pulse-strip" style={{ marginTop: '0.45rem' }} aria-label={`Pulso ${activeBeat} de ${currentRound.meter_count}`}>
+              {Array.from({ length: currentRound.meter_count }, (_, idx) => {
+                const beatNum = idx + 1;
+                const lit = isPlaying && activeBeat === beatNum && (flashAllBeats || beatNum === 1);
+                return (
+                  <span
+                    key={beatNum}
+                    className={`beat-box ${lit ? 'active' : ''} ${beatNum === 1 ? 'accent' : ''}`}
+                    style={{ flex: 1, height: 16 }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Boxed Tempo Ladder */}
+          <div className="atril-annex-block">
+            <div className="section-label" style={{ marginBottom: '0.35rem' }}>
+              ESCALERA DE TEMPO
+            </div>
+            <div className="tempo-ladder" style={{ gap: '0.35rem' }}>
+              {stages.map((st, idx) => {
+                const isAct = st.stage_id === currentStageId || (!currentStageId && idx === 0);
+                return (
+                  <React.Fragment key={st.stage_id}>
+                    <span
+                      className={`tempo-ladder-step ${isAct ? 'active' : ''}`}
+                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem' }}
+                    >
+                      {st.stage_label} {Math.round(st.bpm * manualFactor)}
+                    </span>
+                    {idx < stages.length - 1 && <span aria-hidden="true">›</span>}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Manual Live Speed Slider */}
+          <div className="atril-annex-block">
+            <div className="row-between" style={{ marginBottom: '0.25rem' }}>
+              <label htmlFor="manual-tempo-slider" className="section-label">
+                VELOCIDAD EN VIVO
               </label>
-              <span className="mono" style={{ fontWeight: 700, color: 'var(--petrol)' }}>
+              <span className="mono" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--petrol)' }}>
                 {Math.round(manualFactor * 100)}%
               </span>
             </div>
-            <div className="row">
+            <div className="row" style={{ gap: '0.4rem' }}>
               <input
                 id="manual-tempo-slider"
                 type="range"
@@ -689,165 +752,81 @@ export const AtrilPlayerView: React.FC = () => {
               )}
             </div>
           </div>
-        </section>
 
-        {/* Right: Verovio 6.4.1 Live Score + Audio Mix Strip */}
-        <section className="card stack" aria-label="Partitura y tablatura sincronizada">
-          <ScoreViewport
-            meiXml={activeMeiXml}
-            contentHash={manifest.content_hash}
-            round={currentRound}
-            instrument={manifest.instrument.type}
-            activeNoteId={activeNoteId}
-            activeTabNoteId={activeTabNoteId}
-            layoutMode={layoutMode}
-            notationView={notationView}
-          />
-
-          {/* Compact Offline Audio Mix Controls */}
-          <div
-            className="row-between"
-            style={{
-              paddingTop: '0.65rem',
-              borderTop: '1px solid var(--line)',
-              fontSize: '0.84rem',
-            }}
-          >
-            <div className="row">
-              <button
-                type="button"
-                className={`btn btn-sm ${!mix.metronomeMuted ? 'btn-primary' : ''}`}
-                onClick={() => updateMix({ metronomeMuted: !mix.metronomeMuted })}
-                aria-pressed={!mix.metronomeMuted}
-              >
-                {mix.metronomeMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                Metrónomo
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${mix.synthEnabled ? 'btn-primary' : ''}`}
-                onClick={() => updateMix({ synthEnabled: !mix.synthEnabled })}
-                aria-pressed={mix.synthEnabled}
-              >
-                Guitarra/Bajo Synth
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${mix.padEnabled ? 'btn-primary' : ''}`}
-                onClick={() => updateMix({ padEnabled: !mix.padEnabled })}
-                aria-pressed={mix.padEnabled}
-              >
-                Pad armónico ({currentRound.harmony_chords[0]?.symbol ?? 'Am'})
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${mix.voiceCuesEnabled ? 'btn-primary' : ''}`}
-                onClick={() => updateMix({ voiceCuesEnabled: !mix.voiceCuesEnabled })}
-                aria-pressed={mix.voiceCuesEnabled}
-              >
-                Voz guía es-AR
-              </button>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => finishSession('stopped')}
-            >
-              Terminar e ir al check-in
-            </button>
-          </div>
-
-          {/* Upcoming Round Preview Strip */}
-          <div
-            className="row-between"
-            style={{
-              background: 'var(--surface-elevated)',
-              padding: '0.6rem 0.85rem',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--line)',
-              fontSize: '0.88rem',
-            }}
-          >
+          {/* Compact Next Round Preview */}
+          <div className="atril-annex-next">
             {nextRound ? (
               <>
-                <span>
-                  <strong style={{ color: 'var(--petrol)' }}>PRÓXIMO:</strong> R{nextRound.slot} ·{' '}
-                  {nextRound.label} ·{' '}
-                  <span className="mono">{nextRound.passes[0]?.bpm ?? 60} BPM</span>
-                </span>
-                <span className="badge badge-petrol">{PHASE_SHORT_LABELS[nextRound.phase]}</span>
+                <div className="section-label">PRÓXIMO ROUND</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 700, marginTop: '0.15rem' }}>
+                  R{nextRound.slot} · {nextRound.label}
+                </div>
+                <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                  {nextRound.passes[0]?.bpm ?? 60} BPM · {PHASE_SHORT_LABELS[nextRound.phase]}
+                </div>
               </>
             ) : (
-              <span>
-                <strong style={{ color: 'var(--det-green)' }}>ÚLTIMO ROUND:</strong> Al terminar pasás directo a tu check-in post-sesión.
-              </span>
+              <>
+                <div className="section-label">ÚLTIMO ROUND</div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--det-green-ink)', marginTop: '0.15rem' }}>
+                  Al terminar pasás a tu resumen post-sesión.
+                </div>
+              </>
             )}
           </div>
-        </section>
+        </aside>
       </div>
 
-      {/* Bottom Hands-Free Touch Dock (>= 64px targets, keyboard & pedal bindings) */}
-      <div className="atril-touch-dock" role="group" aria-label="Controles manos libres del atril">
+      {/* ROW 3: Fixed Bottom Transport Dock (ALWAYS visible above fold, zero scroll!) */}
+      <footer className="atril-transport-dock" role="group" aria-label="Controles de reproducción del atril">
         <button
           type="button"
-          className="atril-touch-btn"
-          onClick={handleRepeatStage}
-        >
-          <span className="row" style={{ gap: '0.4rem' }}>
-            <RotateCcw size={20} aria-hidden="true" />
-            Repetir etapa
-          </span>
-          <span className="atril-touch-hint">Pedal izq. / ←</span>
-        </button>
-
-        <button
-          type="button"
-          className="atril-touch-btn primary"
+          className="btn btn-primary atril-dock-btn atril-dock-primary"
           data-testid="atril-play-pause"
           onClick={handleTogglePlayPause}
         >
-          <span className="row" style={{ gap: '0.4rem' }}>
-            {isPlaying ? <Pause size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
-            {isPlaying ? 'Pausar' : pausedAtRoundSRef.current > 0 ? 'Reanudar (count-in)' : 'Empezar'}
-          </span>
-          <span className="atril-touch-hint">Espacio / Pedal der. →</span>
+          {isPlaying ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}
+          <span>{isPlaying ? 'Pausar' : pausedAtRoundSRef.current > 0 ? 'Reanudar' : 'Iniciar'}</span>
+        </button>
+
+        <button type="button" className="btn atril-dock-btn" onClick={handleRepeatStage}>
+          <RotateCcw size={17} aria-hidden="true" />
+          <span>Repetir etapa</span>
+        </button>
+
+        <button type="button" className="btn atril-dock-btn" onClick={handleSkipNext}>
+          {stages.findIndex((s) => s.stage_id === currentStageId) < stages.length - 1 ? (
+            <>
+              <FastForward size={17} aria-hidden="true" />
+              <span>Siguiente etapa</span>
+            </>
+          ) : (
+            <>
+              <SkipForward size={17} aria-hidden="true" />
+              <span>Siguiente round</span>
+            </>
+          )}
         </button>
 
         <button
           type="button"
-          className="atril-touch-btn"
-          onClick={handleSkipNext}
-        >
-          <span className="row" style={{ gap: '0.4rem' }}>
-            {stages.findIndex((s) => s.stage_id === currentStageId) < stages.length - 1 ? (
-              <>
-                <FastForward size={20} aria-hidden="true" />
-                Siguiente etapa
-              </>
-            ) : (
-              <>
-                <SkipForward size={20} aria-hidden="true" />
-                Siguiente round
-              </>
-            )}
-          </span>
-          <span className="atril-touch-hint">↓ / Tecla N</span>
-        </button>
-
-        <button
-          type="button"
-          className="atril-touch-btn valve"
+          className="btn atril-dock-btn atril-dock-valve"
           data-testid="atril-discomfort-valve"
           onClick={handleDiscomfortValve}
         >
-          <span className="row" style={{ gap: '0.4rem' }}>
-            <AlertTriangle size={20} aria-hidden="true" />
-            Siento molestia
-          </span>
-          <span className="atril-touch-hint">Pasar a calma segura</span>
+          <AlertTriangle size={17} aria-hidden="true" />
+          <span>Siento molestia</span>
         </button>
-      </div>
+
+        <button
+          type="button"
+          className="btn atril-dock-btn"
+          onClick={() => finishSession('stopped')}
+        >
+          <CheckSquare size={17} aria-hidden="true" />
+          <span>Finalizar</span>
+        </button>
+      </footer>
     </div>
   );
 };

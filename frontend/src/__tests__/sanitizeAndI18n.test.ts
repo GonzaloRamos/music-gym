@@ -40,13 +40,27 @@ describe('DOMPurify SVG Security & Verovio 6.4.1 Golden MEI Render', () => {
     expect(sanitized).toContain('r01-x1234-m1n1');
     expect(sanitized).toContain('r01-x1234-m1n1t');
     expect(sanitized).not.toContain('<script');
+
+    // H14 CRITICAL: verify SMuFL <use xlink:href="#..."/> / <use href="#..."/> glyphs are preserved and match <defs> IDs!
+    const useMatches = Array.from(
+      sanitized.matchAll(/<use[^>]+(?:xlink:href|href)="#([A-Za-z0-9_.:-]+)"/g)
+    );
+    expect(useMatches.length).toBeGreaterThanOrEqual(10);
+    const firstRefId = useMatches[0][1];
+    expect(sanitized).toContain(`id="${firstRefId}"`);
   });
-  it('strips malicious script, foreignObject, iframe and inline event handlers while keeping MEI note ids', () => {
+
+  it('strips malicious script, foreignObject, iframe, external/javascript <use> refs, and inline event handlers while keeping MEI note ids and safe internal <use href="#...">', () => {
     const hostileSvg = `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" onload="alert(1)">
+      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 100" onload="alert(1)">
+        <defs><g id="E0A4-notehead"><ellipse cx="0" cy="0" rx="5" ry="4"/></g></defs>
         <script>window.__xss = true;</script>
         <foreignObject width="100" height="50"><body xmlns="http://www.w3.org/1999/xhtml"><img src=x onerror=alert(2)></body></foreignObject>
-        <g id="r01-x1234-m1n1" class="note" onclick="evil()"><ellipse cx="20" cy="20" rx="5" ry="4"/></g>
+        <use xlink:href="javascript:alert(1)" x="0" y="0"/>
+        <use href="https://evil.example/a.svg#x" x="0" y="0"/>
+        <use xlink:href="data:image/svg+xml;base64,PHN2Zz4=" x="0" y="0"/>
+        <a href="javascript:alert(3)"><text x="5" y="10">x</text></a>
+        <g id="r01-x1234-m1n1" class="note" onclick="evil()"><use xlink:href="#E0A4-notehead" x="20" y="20"/></g>
         <g id="r01-x1234-m1n1t" class="note tab-note"><text x="20" y="60">5</text></g>
       </svg>
     `;
@@ -56,8 +70,12 @@ describe('DOMPurify SVG Security & Verovio 6.4.1 Golden MEI Render', () => {
     expect(clean).not.toContain('onload');
     expect(clean).not.toContain('onclick');
     expect(clean).not.toContain('onerror');
+    expect(clean).not.toContain('javascript:');
+    expect(clean).not.toContain('evil.example');
+    expect(clean).not.toContain('data:image/svg');
     expect(clean).toContain('id="r01-x1234-m1n1"');
     expect(clean).toContain('id="r01-x1234-m1n1t"');
+    expect(clean).toContain('#E0A4-notehead');
   });
 
   it('generates dual staff + TAB fallback SVG with matching note and tab_note ids', () => {
