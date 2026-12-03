@@ -32,7 +32,29 @@ import {
   PHASE_SHORT_LABELS,
   TECHNIQUE_LABELS,
 } from '../../i18n/esAR';
-import { ScoreViewport } from '../../mei/ScoreViewport';
+import {
+  SCORE_ZOOM_DEFAULT,
+  SCORE_ZOOM_MAX,
+  SCORE_ZOOM_MIN,
+  SCORE_ZOOM_STEP,
+  ScoreViewport,
+} from '../../mei/ScoreViewport';
+
+const SCORE_ZOOM_STORAGE_KEY = 'mgym.scoreZoom';
+
+function readStoredScoreZoom(): number {
+  try {
+    const raw = localStorage.getItem(SCORE_ZOOM_STORAGE_KEY);
+    if (!raw) return SCORE_ZOOM_DEFAULT;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed)) {
+      return Math.max(SCORE_ZOOM_MIN, Math.min(SCORE_ZOOM_MAX, Math.round(parsed)));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return SCORE_ZOOM_DEFAULT;
+}
 import { offlineDb } from '../../offline/db';
 import { useApp } from '../../state/AppContext';
 
@@ -68,16 +90,29 @@ export const AtrilPlayerView: React.FC = () => {
   const [mix, setMix] = useState<AudioMixSettings>(DEFAULT_MIX);
   const [layoutMode, setLayoutMode] = useState<'page' | 'ribbon'>('page');
   const [notationView, setNotationView] = useState<'dual' | 'tab' | 'staff'>('dual');
+  const [scoreZoom, setScoreZoom] = useState<number>(() => readStoredScoreZoom());
   const [wakeLockActive, setWakeLockActive] = useState<boolean>(false);
   const [valveBanner, setValveBanner] = useState<string | null>(null);
 
-  // Real-time playback state — initialized from currentRound.passes[0] (never stale 60!)
+  // Real-time playback state — initialized from currentRound.passes[0] & notes[0]
   const [elapsedRoundS, setElapsedRoundS] = useState<number>(0);
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
-  const [activeTabNoteId, setActiveTabNoteId] = useState<string | null>(null);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(currentRound?.notes[0]?.note_id ?? null);
+  const [activeTabNoteId, setActiveTabNoteId] = useState<string | null>(
+    currentRound?.notes[0]?.tab_note_id ?? null
+  );
   const [currentStageLabel, setCurrentStageLabel] = useState<string>(initialPass?.stage_label ?? 'Continuo');
   const [currentStageId, setCurrentStageId] = useState<string>(initialPass?.stage_id ?? '');
   const [currentBpm, setCurrentBpm] = useState<number>(initialPass?.bpm ?? 72);
+
+  const handleChangeZoom = useCallback((nextZoom: number) => {
+    const clamped = Math.max(SCORE_ZOOM_MIN, Math.min(SCORE_ZOOM_MAX, Math.round(nextZoom)));
+    setScoreZoom(clamped);
+    try {
+      localStorage.setItem(SCORE_ZOOM_STORAGE_KEY, String(clamped));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const sessionIdRef = useRef<string>(generateUuid());
   const sessionStartedAtRef = useRef<string>(new Date().toISOString());
@@ -89,7 +124,7 @@ export const AtrilPlayerView: React.FC = () => {
   const announcedNextRoundRef = useRef<boolean>(false);
   const wakeLockSentinelRef = useRef<{ release: () => Promise<void> } | null>(null);
 
-  // Sync BPM & stage immediately whenever active routine or round changes (while stopped)
+  // Sync BPM, stage & initial note playhead immediately whenever active routine or round changes (while stopped)
   useEffect(() => {
     const firstPass = currentRound?.passes[0];
     if (!firstPass) return;
@@ -98,6 +133,9 @@ export const AtrilPlayerView: React.FC = () => {
       setCurrentStageId(firstPass.stage_id);
       setCurrentStageLabel(firstPass.stage_label);
       lastStageIdRef.current = firstPass.stage_id;
+      const firstNote = currentRound.notes[0];
+      setActiveNoteId(firstNote?.note_id ?? null);
+      setActiveTabNoteId(firstNote?.tab_note_id ?? null);
     }
   }, [activeRoutine.id, roundIdx, currentRound, isPlaying]);
 
@@ -320,11 +358,20 @@ export const AtrilPlayerView: React.FC = () => {
       } else if (e.code === 'ArrowDown' || e.key === 'n' || e.key === 'N') {
         e.preventDefault();
         handleSkipNext();
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        handleChangeZoom(scoreZoom - SCORE_ZOOM_STEP);
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        handleChangeZoom(scoreZoom + SCORE_ZOOM_STEP);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        handleChangeZoom(SCORE_ZOOM_DEFAULT);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleRepeatStage, handleSkipNext, handleTogglePlayPause]);
+  }, [handleChangeZoom, handleRepeatStage, handleSkipNext, handleTogglePlayPause, scoreZoom]);
 
   useEffect(() => {
     return () => {
@@ -600,6 +647,11 @@ export const AtrilPlayerView: React.FC = () => {
             activeTabNoteId={activeTabNoteId}
             layoutMode={layoutMode}
             notationView={notationView}
+            activeBeat={activeBeat}
+            isPlaying={isPlaying}
+            flashAllBeats={flashAllBeats}
+            scoreZoom={scoreZoom}
+            onChangeZoom={handleChangeZoom}
           />
 
           {/* Compact Audio Mixer Strip at bottom of score hero */}

@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import createVerovioModule from 'verovio/wasm';
 import { VerovioToolkit } from 'verovio/esm';
@@ -8,6 +10,7 @@ import { validateRoundsPreview } from '../engine';
 import { formatMmSs, formatNotasPorSegundo, formatNoteName } from '../i18n/esAR';
 import { buildFallbackDualSvg } from '../mei/fallbackTabSvg';
 import { sanitizeVerovioSvg } from '../mei/sanitizeSvg';
+import { ScoreViewport } from '../mei/ScoreViewport';
 
 describe('DOMPurify SVG Security & Verovio 6.4.1 Golden MEI Render', () => {
   it('renders contracts/mei/golden-routine.mei round r01 with Verovio 6.4.1 (mdivXPathQuery + expandNever) and preserves dual note ids after DOMPurify', async () => {
@@ -84,6 +87,95 @@ describe('DOMPurify SVG Security & Verovio 6.4.1 Golden MEI Render', () => {
     expect(svg).toContain('id="r01-x1234-m1n1"');
     expect(svg).toContain('id="r01-x1234-m1n1t"');
     expect(svg).toContain('TAB');
+  });
+
+  it('H16/H17: ScoreViewport renders beat-pulse above score, positions playhead over active note, and scales width with zoom controls [40..125]', async () => {
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.removeItem('mgym.scoreZoom');
+    const round = GOLDEN_OFFLINE_MANIFEST.rounds[0];
+
+    const Harness: React.FC = () => {
+      const [zoom, setZoom] = React.useState(75);
+      const updateZoom = (next: number) => {
+        setZoom(next);
+        localStorage.setItem('mgym.scoreZoom', String(next));
+      };
+      return React.createElement(ScoreViewport, {
+        meiXml: null,
+        contentHash: GOLDEN_OFFLINE_MANIFEST.content_hash,
+        round,
+        instrument: 'guitar_6',
+        effectiveBpm: 66,
+        activeNoteId: round.notes[0].note_id,
+        activeTabNoteId: round.notes[0].tab_note_id,
+        layoutMode: 'page',
+        notationView: 'dual',
+        activeBeat: 2,
+        isPlaying: true,
+        flashAllBeats: true,
+        scoreZoom: zoom,
+        onChangeZoom: updateZoom,
+      });
+    };
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    await act(async () => {
+      root.render(React.createElement(Harness));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    // H16: Beat pulse bar above score + active note highlight + visible playhead
+    const pulse = host.querySelector('[data-testid="score-beat-pulse"]');
+    expect(pulse).not.toBeNull();
+    expect(pulse!.querySelectorAll('.score-beat-pip')).toHaveLength(4);
+    expect(pulse!.querySelectorAll('.score-beat-pip.active')).toHaveLength(1);
+
+    const playhead = host.querySelector<HTMLDivElement>('[data-testid="score-playhead-line"]');
+    expect(playhead).not.toBeNull();
+    expect(playhead!.style.opacity).toBe('1');
+    expect(playhead!.style.transform).toContain('translate3d(');
+
+    const activeNoteEl = host.querySelector(`[id="${round.notes[0].note_id}"]`);
+    expect(activeNoteEl?.classList.contains('mgym-active-note')).toBe(true);
+
+    // H17: Zoom controls scale .score-svg-host width & persist to localStorage
+    const svgHost = host.querySelector<HTMLDivElement>('[data-testid="score-svg-host"]');
+    const zoomVal = host.querySelector<HTMLButtonElement>('[data-testid="score-zoom-value"]');
+    const zoomOut = host.querySelector<HTMLButtonElement>('[data-testid="score-zoom-out"]');
+    const zoomIn = host.querySelector<HTMLButtonElement>('[data-testid="score-zoom-in"]');
+
+    expect(zoomVal?.textContent).toBe('75%');
+    expect(svgHost?.style.width).toBe('75%');
+
+    await act(async () => {
+      zoomOut!.click();
+    });
+    await act(async () => {
+      zoomOut!.click();
+    });
+    expect(zoomVal?.textContent).toBe('55%');
+    expect(svgHost?.style.width).toBe('55%');
+    expect(localStorage.getItem('mgym.scoreZoom')).toBe('55');
+
+    await act(async () => {
+      zoomIn!.click();
+    });
+    expect(zoomVal?.textContent).toBe('65%');
+    expect(svgHost?.style.width).toBe('65%');
+
+    await act(async () => {
+      zoomVal!.click();
+    });
+    expect(zoomVal?.textContent).toBe('75%');
+    expect(localStorage.getItem('mgym.scoreZoom')).toBe('75');
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
   });
 });
 

@@ -1306,17 +1306,74 @@ table.data-table tbody tr:nth-child(even) td {
 }
 
 .score-svg-host {
-  width: 100%;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: width 120ms ease;
 }
 
 .score-svg-host svg {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 100%;
+}
+
+/* Visual Metronome Beat-Pulse Strip directly above the score (H16) */
+.score-beat-pulse-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.score-beat-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface-card);
+}
+
+.score-beat-pip.active {
+  background: var(--petrol);
+  border-color: var(--petrol);
+  color: #ffffff;
+}
+
+.score-beat-pip.active.accent {
+  background: var(--ai-orange);
+  border-color: var(--ai-orange);
+  color: #ffffff;
+}
+
+[data-stage-mode='true'] .score-beat-pip.active,
+[data-stage-mode='true'] .score-beat-pip.active.accent {
+  color: #000000;
+}
+
+/* Interactive Score/TAB Zoom Controls (H17) */
+.score-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.score-zoom-btn {
+  min-height: 30px;
+  padding: 0.2rem 0.45rem;
+}
+
+.score-zoom-value {
+  min-height: 30px;
+  min-width: 50px;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.78rem;
 }
 
 /* Notation view toggles on real Verovio dual-staff SVGs */
@@ -1347,6 +1404,7 @@ table.data-table tbody tr:nth-child(even) td {
 
 .score-viewport svg .mgym-active-note,
 .score-viewport svg .mgym-active-note path,
+.score-viewport svg .mgym-active-note use,
 .score-viewport svg .mgym-active-note ellipse,
 .score-viewport svg .mgym-active-note text {
   fill: #e65100 !important;
@@ -1355,6 +1413,7 @@ table.data-table tbody tr:nth-child(even) td {
 
 [data-stage-mode='true'] .score-viewport svg .mgym-active-note,
 [data-stage-mode='true'] .score-viewport svg .mgym-active-note path,
+[data-stage-mode='true'] .score-viewport svg .mgym-active-note use,
 [data-stage-mode='true'] .score-viewport svg .mgym-active-note ellipse,
 [data-stage-mode='true'] .score-viewport svg .mgym-active-note text {
   fill: #ff8a3d !important;
@@ -1363,13 +1422,24 @@ table.data-table tbody tr:nth-child(even) td {
 
 .score-playhead-line {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  width: 2.5px;
+  left: 0;
+  top: 0;
+  width: 3px;
   background: var(--ai-orange);
+  box-shadow: 0 0 8px rgba(230, 81, 0, 0.45);
   pointer-events: none;
-  z-index: 5;
+  z-index: 10;
   border-radius: 2px;
+  transition: opacity 120ms ease;
+}
+
+.score-playhead-line.playing {
+  box-shadow: 0 0 12px rgba(230, 81, 0, 0.72);
+}
+
+[data-stage-mode='true'] .score-playhead-line {
+  background: #ff8a3d;
+  box-shadow: 0 0 10px rgba(255, 138, 61, 0.65);
 }
 
 /* Diff Symbols (+ - ~ =) — Colorblind Safe */
