@@ -221,6 +221,71 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
             assert page.get_by_test_id("atril-routine-switcher").is_visible(), "H11: Atril routine switcher missing"
             atril_text = page.locator("main").inner_text()
             assert "BPM" in atril_text and "Compás" in atril_text, "H14: BPM and Compás header must be visible"
+
+            # H16: Beat-pulse strip directly above score & vertical playhead overlapping active notehead
+            beat_pulse = page.get_by_test_id("score-beat-pulse")
+            assert beat_pulse.is_visible(), "H16: score-beat-pulse strip missing above score"
+            h16_geom = page.evaluate(
+                """() => {
+                    const beatEl = document.querySelector('[data-testid="score-beat-pulse"]');
+                    const svgEl = document.querySelector('.score-svg-host svg');
+                    const playhead = document.querySelector('.score-playhead-line');
+                    const activeNote = document.querySelector('.score-svg-host .mgym-active-note');
+                    if (!beatEl || !svgEl || !playhead || !activeNote) {
+                        return { ok: false, missing: { beatEl: !beatEl, svgEl: !svgEl, playhead: !playhead, activeNote: !activeNote } };
+                    }
+                    const br = beatEl.getBoundingClientRect();
+                    const sr = svgEl.getBoundingClientRect();
+                    const pr = playhead.getBoundingClientRect();
+                    const nr = activeNote.getBoundingClientRect();
+                    const playheadCenterX = pr.left + pr.width / 2;
+                    const noteCenterX = nr.left + nr.width / 2;
+                    return {
+                        ok: true,
+                        beatAboveSvg: br.bottom <= sr.top + 30,
+                        dx: Math.abs(playheadCenterX - noteCenterX),
+                        playheadCenterX,
+                        noteCenterX,
+                        svgWidth: sr.width,
+                    };
+                }"""
+            )
+            assert h16_geom.get("ok") is True, f"H16 geometry elements missing: {h16_geom}"
+            assert h16_geom["beatAboveSvg"] is True, f"H16: beat-pulse strip is not above score: {h16_geom}"
+            assert h16_geom["dx"] <= 20, f"H16: playhead does not overlap active notehead (dx={h16_geom['dx']}px): {h16_geom}"
+
+            # H17: Interactive Score/TAB Zoom (75% -> 55% visibly shrinks SVG, reset returns to 75%)
+            zoom_val = page.get_by_test_id("score-zoom-value")
+            assert zoom_val.is_visible() and zoom_val.inner_text().strip() == "75%", (
+                f"H17: expected default 75% zoom, got {zoom_val.inner_text()}"
+            )
+            w75 = h16_geom["svgWidth"]
+            page.get_by_test_id("score-zoom-out").click()
+            page.get_by_test_id("score-zoom-out").click()
+            page.wait_for_timeout(250)
+            assert zoom_val.inner_text().strip() == "55%", f"H17: expected 55% after 2 zoom-outs, got {zoom_val.inner_text()}"
+            w55 = page.evaluate("() => document.querySelector('.score-svg-host svg')?.getBoundingClientRect().width || 0")
+            assert 0 < w55 < w75 * 0.85, f"H17: zoom out 75%->55% did not shrink SVG (w75={w75}, w55={w55})"
+            # Reset cleanly to 75%
+            zoom_val.click()
+            page.wait_for_timeout(250)
+            assert zoom_val.inner_text().strip() == "75%"
+
+            # Verify live playback keeps playhead overlapping active notehead & 0 errors
+            page.locator("button", has_text="Iniciar").first.click()
+            page.wait_for_timeout(900)
+            playing_dx = page.evaluate(
+                """() => {
+                    const pr = document.querySelector('.score-playhead-line')?.getBoundingClientRect();
+                    const nr = document.querySelector('.score-svg-host .mgym-active-note')?.getBoundingClientRect();
+                    if (!pr || !nr) return 9999;
+                    return Math.abs((pr.left + pr.width / 2) - (nr.left + nr.width / 2));
+                }"""
+            )
+            assert playing_dx <= 24, f"H16 playback playhead misaligned (dx={playing_dx}px)"
+            page.locator("button", has_text="Pausar").first.click()
+            page.wait_for_timeout(300)
+
             _assert_no_banned_jargon(atril_text, "03-atril-player")
             _assert_zero_browser_errors(page, errors, "03-atril-player")
             _save_shot(page, "03-atril-player.png")

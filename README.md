@@ -94,7 +94,7 @@ Desde **Administración → Configuración de IA** (cuenta `admin`), se puede co
 
 ---
 
-## Suite de Pruebas (440 tests automatizados)
+## Suite de Pruebas (441 tests automatizados)
 
 ```bash
 # 1. Motor musical determinístico y emisor MEI 5.1 (348 tests)
@@ -103,7 +103,7 @@ make test-engine
 # 2. Backend FastAPI, RLS, Auth PBKDF2, Gateway ADR-16, H7 y bóveda AES-256-GCM H12 (45 tests)
 make test-backend
 
-# 3. Frontend React/TS, paridad del motor, DOMPurify SMuFL y H8–H15 (19 tests)
+# 3. Frontend React/TS, paridad del motor, DOMPurify SMuFL, Playhead/Zoom y H8–H17 (20 tests)
 make test-frontend
 
 # 4. Escaneo de secretos y bundle compilado

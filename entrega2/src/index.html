@@ -17,7 +17,7 @@
   <div class="kind">Entrega 2 · Aplicación Real, Repositorio y Auditoría de Silicio</div>
   <div class="title">Music Gym</div>
   <div class="subtitle">Entrenamiento instrumental por rutinas cronometradas con partitura y tablatura en tiempo real (MEI 5.1 + Verovio), motor musical determinístico e IA híbrida o 100&nbsp;% local</div>
-  <div class="doc"><b>Nivel 2: Desarrollo de Software en Co-Work</b> · borrador v1 pre-despliegue Gate #4 (440 pruebas automatizadas en verde)</div>
+  <div class="doc"><b>Nivel 2: Desarrollo de Software en Co-Work</b> · borrador v1 pre-despliegue Gate #4 (441 pruebas automatizadas en verde)</div>
 
   <div class="access-box">
     <h3>Tabla Obligatoria de Acceso Directo (Primera Página)</h3>
@@ -27,7 +27,7 @@
         <tr>
           <td><b>Repositorio de Código (GitHub)</b></td>
           <td><a href="https://github.com/GonzaloRamos/music-gym">https://github.com/GonzaloRamos/music-gym</a></td>
-          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 19+ commits cronológicos (<code>da96030</code> a <code>5b5079d</code>+).</td>
+          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 21+ commits cronológicos (<code>da96030</code> a <code>a791d0b</code>+).</td>
         </tr>
         <tr>
           <td><b>Aplicación en Vivo (Producción)</b></td>
@@ -84,8 +84,8 @@
     <tr><td>Resumen Ejecutivo (Abstract)</td><td>
       <div id="abstract">
         <p>Music Gym transforma la práctica instrumental en rutinas cronometradas de gimnasio: cada sesión encadena entrada en calor (22&nbsp;%), núcleo técnico (68&nbsp;%) y vuelta a la calma (10&nbsp;%) como una sola pieza musical con partitura y tablatura sincronizadas en pantalla, metrónomo de precisión de muestra y progresión medida en notas por segundo limpias.</p>
-        <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 440 pruebas automatizadas y auditoría adversarial independiente. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
-        <p>Las pruebas con usuario real guiaron ocho iteraciones de producto (H8–H15): autenticación PBKDF2-SHA256, limpieza de jerga técnica, edición CRUD de rounds, selección directa al atril, bóveda cifrada AES-256-GCM, landing ejecutiva, corrección de un fallo silencioso en la sanitización de glifos SMuFL de Verovio y rediseño autocontenido sin scroll del atril.</p>
+        <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 441 pruebas automatizadas y auditoría adversarial independiente. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
+        <p>Las pruebas con usuario real guiaron diez iteraciones de producto (H8–H17): autenticación PBKDF2-SHA256, limpieza de jerga, CRUD de rounds, acceso directo al atril, bóveda AES-256-GCM, landing ejecutiva, corrección de glifos SMuFL en Verovio, atril autocontenido sin scroll, cursor de metrónomo alineado y zoom interactivo.</p>
       </div>
     </td></tr>
   </tbody>
@@ -100,7 +100,7 @@
   <div class="row l2"><span>3.1 Capturas de pantalla del Frontend</span><span class="lead"></span><span class="pg">{{pg:s31}}</span></div>
   <div class="row l2"><span>3.2 Trazas de terminal y logs de producción</span><span class="lead"></span><span class="pg">{{pg:s32}}</span></div>
   <div class="row l1"><span>Sección 4 · Evaluación UX/UI, heurísticas de Nielsen y prueba con usuario real</span><span class="lead"></span><span class="pg">{{pg:s4}}</span></div>
-  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H15)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
+  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H17)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
   <div class="row l1"><span>Sección 5 · Log de ciberseguridad OWASP (implementado en código)</span><span class="lead"></span><span class="pg">{{pg:s5}}</span></div>
   <div class="row l1"><span>Sección 6 · Registro crítico de Co-Work en el desarrollo</span><span class="lead"></span><span class="pg">{{pg:s6}}</span></div>
   <div class="row l1"><span>Sección 7 · Parte 2: IA Local en tu proyecto (LLMs / SLMs) + Bonus Ollama</span><span class="lead"></span><span class="pg">{{pg:s7}}</span></div>
@@ -170,7 +170,7 @@
 </table>
 
 <div class="callout det">
-  <p><span class="t">Validación de calidad del stack:</span> El repositorio ejecuta <b>440 pruebas automatizadas</b> sin fallos: 348 en <code>engine/</code> (generadores, Viterbi, <code>I1–I15</code>, MEI 5.1 y CRUD de rounds), 45 en <code>backend/</code> (35+ rutas, PBKDF2-SHA256, RLS, Gateway ADR-16, Gestor Ollama y bóveda AES-256-GCM H12), 19 en <code>frontend/</code> (paridad TS, anti-jerga H9, CRUD H10, selector H11 y bóveda H12) y 28 pruebas adversariales/E2E en vivo en <code>tests/</code>.</p>
+  <p><span class="t">Validación de calidad del stack:</span> El repositorio ejecuta <b>441 pruebas automatizadas</b> sin fallos: 348 en <code>engine/</code> (generadores, Viterbi, <code>I1–I15</code>, MEI 5.1 y CRUD de rounds), 45 en <code>backend/</code> (35+ rutas, PBKDF2-SHA256, RLS, Gateway ADR-16, Gestor Ollama y bóveda AES-256-GCM H12), 20 en <code>frontend/</code> (paridad TS, anti-jerga H9, CRUD H10, selector H11, bóveda H12, glifos H14 y playhead/zoom H16–H17) y 28 pruebas adversariales/E2E en vivo en <code>tests/</code>.</p>
 </div>
 </section>
 
@@ -192,11 +192,11 @@
   </div>
   <div class="shot">
     <img src="screenshots/03-atril-player.png" alt="Atril Verovio MEI y TAB">
-    <div class="cap"><b>Captura 3 · Flujo central: Atril autocontenido sin scroll (H14/H15).</b> Glifos SMuFL nítidos de Verovio 6.4.1 (clave, <code>4/4</code>, cabezas, tresillos, TAB), <code>♩ = 66 BPM</code> y dock de transporte fijo.</div>
+    <div class="cap"><b>Captura 3 · Flujo central: Atril autocontenido sin scroll (H14–H17).</b> Glifos SMuFL nítidos de Verovio 6.4.1, tira de pulso <code>1·2·3·4</code> sobre el pentagrama, cursor naranja alineado sobre nota 1, zoom interactivo (<code>75%</code>) y dock fijo.</div>
   </div>
   <div class="shot">
     <img src="screenshots/04-atril-stage-mode.png" alt="Atril en Modo Escenario">
-    <div class="cap"><b>Captura 4 · Atril en Modo Escenario (<code>#000000</code>, H14/H15).</b> Alto contraste para práctica en sala oscura con partitura/TAB al centro (~75&nbsp;%) y controles siempre visibles sin scroll.</div>
+    <div class="cap"><b>Captura 4 · Atril en Modo Escenario (<code>#000000</code>, H14–H17).</b> Alto contraste con cursor naranja alineado sobre nota y traste <code>5</code>, pulso visual superior, zoom configurable y controles sin scroll.</div>
   </div>
   <div class="shot">
     <img src="screenshots/05-editor-rounds.png" alt="Editor CRUD de rounds">
@@ -337,6 +337,11 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
       <td><i>«Además, quiero que la pantalla sea autocontenida, los controles de las sesión estan abajo y tengo que scrollear. La partitura/tab tiene que ser el centro y los controles anexos»</i></td>
       <td>Atril bloqueado al viewport (<code>100dvh</code>, <code>scrollHeight ≤ 910</code>), <code>NavShell</code> oculto en práctica, partitura+TAB al centro (~75&nbsp;%), riel lateral compacto y dock de transporte fijo siempre visible (<code>5b5079d</code>).</td>
     </tr>
+    <tr>
+      <td><b>H16–H17</b></td>
+      <td><i>«La barra que marca el pulso del metronomo no esta por sobre la partitura. Además, la partituda/tab esta muy grande y quiero poder alejarla a gusto»</i></td>
+      <td>Se corrigió el origen flex de <code>.score-playhead-line</code> (<code>left:0; top:0</code> + <code>.mgym-active-note use</code>), se agregó tira de pulso <code>1·2·3·4</code> sobre el pentagrama y zoom interactivo <code>40%–125%</code> (default <code>75%</code>, <code>localStorage</code>), verificado geométricamente en E2E (<code>a791d0b</code>).</td>
+    </tr>
   </tbody>
 </table>
 </section>
@@ -441,6 +446,8 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr><td><code>4d53123</code></td><td>2026-12-03 10:40</td><td><b>HITL H13:</b> Landing Page ejecutiva con formulario de Login siempre visible above-the-fold.</td></tr>
     <tr><td><code>8c275c7</code></td><td>2026-12-03 10:43</td><td>Evidencia E2E H13 (<code>00-landing-full.png</code>, <code>01-login.png</code>), bitácora HITL y PDF actualizado.</td></tr>
     <tr><td><code>5b5079d</code></td><td>2026-12-03 11:23</td><td><b>HITL H14/H15:</b> fix silencioso glifos SMuFL en DOMPurify (<code>&lt;use&gt;</code> seguro) + Atril autocontenido <code>100dvh</code> sin scroll.</td></tr>
+    <tr><td><code>02f56da</code></td><td>2026-12-03 11:29</td><td>Evidencia visual H14/H15 (<code>03-atril-player.png</code>, <code>04-atril-stage-mode.png</code>), bitácora HITL y PDF actualizado.</td></tr>
+    <tr><td><code>a791d0b</code></td><td>2026-12-03 19:54</td><td><b>HITL H16/H17:</b> alineación del cursor naranja sobre nota/traste, pulso visual sobre el pentagrama y zoom interactivo (<code>40%–125%</code>).</td></tr>
   </tbody>
 </table>
 </section>
@@ -490,7 +497,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>App Funcionando y Enlaces Verificables</b></td>
       <td class="c"><b>30&nbsp;%</b></td>
       <td>Sitio activo en vivo y repositorio público con commits progresivos reales (sin <code>.zip</code>).</td>
-      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 19+ commits progresivos (p.&nbsp;{{pg:s6}}) · 440 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
+      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 21+ commits progresivos (p.&nbsp;{{pg:s6}}) · 441 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
     </tr>
     <tr>
       <td><b>Arquitectura y Stack Técnico Justificado</b></td>
@@ -502,7 +509,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>Evaluación UX/UI (Nielsen + Usuarios)</b></td>
       <td class="c"><b>20&nbsp;%</b></td>
       <td>5 heurísticas contrastadas con evidencia y prueba con usuario real.</td>
-      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H15 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
+      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H17 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
     </tr>
     <tr>
       <td><b>Reflexión Crítica IA Local (SLMs)</b></td>
