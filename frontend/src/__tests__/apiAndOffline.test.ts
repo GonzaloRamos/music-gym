@@ -54,6 +54,13 @@ describe('H8 Auth Flow, H10 Round CRUD Payloads, H9 Commercial Copy & Offline St
     expect(calledUrls.filter((u) => u === '/readyz')).toHaveLength(1);
     expect(calledUrls).not.toContain('/v1/auth/personas');
     expect(calledUrls).not.toContain('/v1/auth/login');
+    expect(host.querySelector('[data-testid="landing-page"]')).not.toBeNull();
+    expect(host.querySelector('#login-identifier')).not.toBeNull();
+    expect(host.querySelector('[data-testid="login-submit-btn"]')).not.toBeNull();
+    expect(host.textContent).toContain('Entrenamiento musical técnico con precisión de estudio');
+    expect(host.textContent).toContain('Cómo funciona');
+    expect(host.textContent).toContain('Para músicos');
+    expect(host.textContent).toContain('Para docentes');
     expect(host.textContent).toContain('Iniciar sesión');
     expect(host.textContent).toContain('Crear cuenta');
     expect(host.textContent).not.toContain('Demo multi-tenant');
