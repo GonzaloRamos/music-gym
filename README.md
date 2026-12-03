@@ -47,7 +47,7 @@ Servicios expuestos por defecto en `http://localhost:8080`:
 
 | Recurso | URL local | Descripción |
 |---|---|---|
-| Aplicación Web (PWA) | `http://localhost:8080/` | Landing page ejecutiva con Login above-the-fold, Inicio, Atril (Verovio + AudioWorklet), Editor de Rounds, Progreso y Teoría, Docente, Administración |
+| Aplicación Web (PWA) | `http://localhost:8080/` | Landing page ejecutiva con Login above-the-fold, Inicio, Atril autocontenido sin scroll (Verovio SMuFL + AudioWorklet + Stage Mode), Editor de Rounds, Progreso y Teoría, Docente, Administración |
 | Documentación OpenAPI / Swagger | `http://localhost:8080/docs` | Contrato OpenAPI 3.1 interactivo (35 endpoints `/v1`) |
 | Health / Readiness | `http://localhost:8080/healthz` · `/readyz` | Estado de base de datos, versión del motor, modo IA activo y conectividad Ollama |
 
@@ -90,7 +90,7 @@ Desde **Administración → Configuración de IA** (cuenta `admin`), se puede co
 - **OWASP API2 (Autenticación Rota):** Contraseñas obligatorias con PBKDF2-SHA256 + `hmac.compare_digest`, respuestas `401` uniformes anti-enumeración, tickets SSE de un solo uso (`?ticket=`, rechazando `?token=`), y `GET /v1/auth/personas` restringido a `platform_admin`.
 - **OWASP API3 (Exposición de Secretos y Multi-Tenancy):** Bóveda write-only cifrada con AES-256-GCM (`ai_provider_secret`, HKDF-SHA256, solo `platform_admin`, cabecera `x-goog-api-key`, cero read-back en API/logs), secretos fuera de Git (`.env` en `.gitignore`), escaneo automático (`./infra/scripts/secret_scan.sh`), y PostgreSQL 16 con `ENABLE` y `FORCE ROW LEVEL SECURITY` sobre las 13 tablas de negocio con rol `mgym_app` sin `BYPASSRLS` (aislamiento HTTP `404` entre tenants).
 - **OWASP API4 (DoS por Cuota / FinOps):** Rate limiting por IP/usuario con `429` + `Retry-After`, topes diarios/mensuales en USD (`ai_cost_ledger`), circuit breakers por proveedor y bitácora `audit_log` inmutable encadenada con SHA-256.
-- **Integridad XML/MEI:** Parser `defusedxml` (anti-XXE), rechazo de etiquetas `<svg>`, `<graphic>`, `<fig>`, `<symbolTable>` y `<!DOCTYPE>`, sanitización DOMPurify en frontend y cabeceras CSP estrictas en Caddy.
+- **Integridad XML/MEI y SVG:** Parser `defusedxml` (anti-XXE), rechazo de etiquetas `<svg>`, `<graphic>`, `<fig>`, `<symbolTable>` y `<!DOCTYPE>`, sanitización `DOMPurify` en frontend con hook estricto `uponSanitizeAttribute` que habilita únicamente glifos SMuFL internos (`<use href="#...">`, regex `^#[A-Za-z0-9_.:-]+$`, bloqueando `javascript:`, `data:` y URLs externas) y cabeceras CSP estrictas en Caddy.
 
 ---
 
@@ -103,7 +103,7 @@ make test-engine
 # 2. Backend FastAPI, RLS, Auth PBKDF2, Gateway ADR-16, H7 y bóveda AES-256-GCM H12 (45 tests)
 make test-backend
 
-# 3. Frontend React/TS, paridad del motor, Landing/Login y H8–H13 (19 tests)
+# 3. Frontend React/TS, paridad del motor, DOMPurify SMuFL y H8–H15 (19 tests)
 make test-frontend
 
 # 4. Escaneo de secretos y bundle compilado

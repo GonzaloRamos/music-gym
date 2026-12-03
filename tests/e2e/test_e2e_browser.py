@@ -178,22 +178,49 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
             _save_shot(page, "02-home.png")
 
             # ------------------------------------------------------------------
-            # 3. Atril Player (1-click Tocar en Atril + Verovio 6.4.1 + Switcher) -> 03-atril-player.png
+            # 3. Atril Player (H14 Verovio SMuFL <use> Glyphs + H15 Zero-Scroll Layout) -> 03-atril-player.png
             # ------------------------------------------------------------------
             page.locator("button", has_text="Tocar en Atril").first.click()
+            page.get_by_test_id("atril-player").wait_for(state="visible", timeout=15_000)
             page.locator("svg").first.wait_for(state="visible", timeout=20_000)
             page.wait_for_function(
                 """() => {
-                    const svgs = Array.from(document.querySelectorAll('main svg'));
-                    return svgs.some(s => s.querySelector('.note') || s.innerHTML.includes('m1n1'));
+                    const uses = document.querySelectorAll('main svg use[href^="#"], main svg use[xlink\\\\:href^="#"]');
+                    return uses.length >= 10;
                 }""",
                 timeout=20_000,
             )
             page.wait_for_timeout(700)
 
+            # H14: Verify Verovio SMuFL <use> glyphs preserved & zero unsafe external/js URIs
+            glyph_audit = page.evaluate(
+                """() => {
+                    const uses = Array.from(document.querySelectorAll('main svg use'));
+                    let safeCount = 0;
+                    let unsafeRefs = [];
+                    for (const u of uses) {
+                        const h = u.getAttribute('href') || u.getAttribute('xlink:href') || '';
+                        if (/^#[A-Za-z0-9_.:-]+$/.test(h)) safeCount++;
+                        else unsafeRefs.push(h);
+                    }
+                    return { safeCount, unsafeRefs };
+                }"""
+            )
+            assert glyph_audit["safeCount"] >= 10, f"H14 failed: expected >=10 SMuFL <use> glyphs, got {glyph_audit}"
+            assert not glyph_audit["unsafeRefs"], f"XSS safety failed: unsafe <use> hrefs: {glyph_audit['unsafeRefs']}"
+
+            # H15: Zero-scroll viewport-locked Atril (NavShell hidden, bottom transport dock visible above y<=900)
+            assert page.locator("header nav.nav-tabs").count() == 0, "H15: global NavShell should be hidden in Atril"
+            scroll_h = page.evaluate("() => document.documentElement.scrollHeight")
+            assert scroll_h <= 910, f"H15 zero-scroll check failed: scrollHeight={scroll_h} > 900"
+            start_dock_box = page.locator("button", has_text="Iniciar").first.bounding_box()
+            assert start_dock_box is not None and (start_dock_box["y"] + start_dock_box["height"]) <= 905, (
+                f"H15: bottom transport dock 'Iniciar' button below fold: {start_dock_box}"
+            )
+
             assert page.get_by_test_id("atril-routine-switcher").is_visible(), "H11: Atril routine switcher missing"
             atril_text = page.locator("main").inner_text()
-            assert "BPM" in atril_text
+            assert "BPM" in atril_text and "Compás" in atril_text, "H14: BPM and Compás header must be visible"
             _assert_no_banned_jargon(atril_text, "03-atril-player")
             _assert_zero_browser_errors(page, errors, "03-atril-player")
             _save_shot(page, "03-atril-player.png")
@@ -210,6 +237,9 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
 
             page.locator("button", has_text="Día").first.click()
             page.wait_for_timeout(300)
+            # Exit self-contained Atril back to Home so top navigation tabs are visible
+            page.locator("button", has_text="Salir").first.click()
+            page.locator("nav button.nav-tab", has_text="Editor").wait_for(state="visible", timeout=10_000)
 
             # ------------------------------------------------------------------
             # 5. Editor + H10 Full Round CRUD (Add -> Edit -> Screenshot -> Remove) -> 05-editor-rounds.png
