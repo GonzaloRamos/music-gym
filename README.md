@@ -47,7 +47,7 @@ Servicios expuestos por defecto en `http://localhost:8080`:
 
 | Recurso | URL local | Descripción |
 |---|---|---|
-| Aplicación Web (PWA) | `http://localhost:8080/` | Login, Inicio, Atril (Verovio + AudioWorklet), Editor de Rounds, Progreso y Teoría, Docente, Administración |
+| Aplicación Web (PWA) | `http://localhost:8080/` | Landing page ejecutiva con Login above-the-fold, Inicio, Atril (Verovio + AudioWorklet), Editor de Rounds, Progreso y Teoría, Docente, Administración |
 | Documentación OpenAPI / Swagger | `http://localhost:8080/docs` | Contrato OpenAPI 3.1 interactivo (35 endpoints `/v1`) |
 | Health / Readiness | `http://localhost:8080/healthz` · `/readyz` | Estado de base de datos, versión del motor, modo IA activo y conectividad Ollama |
 
@@ -103,7 +103,7 @@ make test-engine
 # 2. Backend FastAPI, RLS, Auth PBKDF2, Gateway ADR-16, H7 y bóveda AES-256-GCM H12 (45 tests)
 make test-backend
 
-# 3. Frontend React/TS, paridad del motor, H8/H9/H10/H11/H12 (19 tests)
+# 3. Frontend React/TS, paridad del motor, Landing/Login y H8–H13 (19 tests)
 make test-frontend
 
 # 4. Escaneo de secretos y bundle compilado

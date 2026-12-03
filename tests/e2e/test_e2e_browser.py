@@ -130,7 +130,7 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
 
         try:
             # ------------------------------------------------------------------
-            # 1. Unauthenticated Visit -> Real Login Screen (01-login.png)
+            # 1. Unauthenticated Visit -> Executive Landing Page + Above-the-Fold Login (01-login.png + 00-landing-full.png)
             # ------------------------------------------------------------------
             page.goto(BASE_URL, wait_until="networkidle", timeout=30_000)
             page.locator("#login-identifier").wait_for(state="visible", timeout=15_000)
@@ -140,9 +140,17 @@ def test_e2e_full_ui_flows_h8_h9_h10_and_capture_evidence() -> None:
             assert page.locator(".persona-chip").count() == 0, "H8 violation: demo persona chips must be deleted!"
             login_text = page.locator("body").inner_text()
             assert "Iniciar sesión" in login_text and "Crear cuenta" in login_text
+            assert "Entrenamiento musical técnico con precisión de estudio" in login_text
+            assert "Cómo funciona" in login_text
+            assert "Para músicos" in login_text and "Para docentes" in login_text
+            login_btn_box = page.get_by_test_id("login-submit-btn").bounding_box()
+            assert login_btn_box is not None and login_btn_box["y"] < 750, (
+                f"H13 above-the-fold check failed: login-submit-btn at {login_btn_box}"
+            )
             _assert_no_banned_jargon(login_text, "01-login")
             _assert_zero_browser_errors(page, errors, "01-login")
             _save_shot(page, "01-login.png")
+            _save_shot(page, "00-landing-full.png", full_page=True)
 
             # ------------------------------------------------------------------
             # 2. Login as Lucía (username + password) -> Home (02-home.png)

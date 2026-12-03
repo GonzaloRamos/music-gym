@@ -27,7 +27,7 @@
         <tr>
           <td><b>Repositorio de Código (GitHub)</b></td>
           <td><a href="https://github.com/GonzaloRamos/music-gym">https://github.com/GonzaloRamos/music-gym</a></td>
-          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 15+ commits cronológicos (<code>da96030</code> a <code>6866f06</code>+).</td>
+          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 17+ commits cronológicos (<code>da96030</code> a <code>4d53123</code>+).</td>
         </tr>
         <tr>
           <td><b>Aplicación en Vivo (Producción)</b></td>
@@ -85,7 +85,7 @@
       <div id="abstract">
         <p>Music Gym transforma la práctica instrumental en rutinas cronometradas de gimnasio: cada sesión encadena entrada en calor (22&nbsp;%), núcleo técnico (68&nbsp;%) y vuelta a la calma (10&nbsp;%) como una sola pieza musical con partitura y tablatura sincronizadas en pantalla, metrónomo de precisión de muestra y progresión medida en notas por segundo limpias.</p>
         <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 440 pruebas automatizadas y auditoría adversarial independiente. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
-        <p>Las pruebas con usuario real guiaron cinco iteraciones de producto (H8–H12): autenticación PBKDF2-SHA256, limpieza de jerga técnica, edición CRUD de rounds, selección directa al atril sin scroll y bóveda cifrada AES-256-GCM para claves Gemini.</p>
+        <p>Las pruebas con usuario real guiaron seis iteraciones de producto (H8–H13): autenticación PBKDF2-SHA256, limpieza de jerga técnica, edición CRUD de rounds, selección directa al atril sin scroll, bóveda cifrada AES-256-GCM para claves Gemini y landing page ejecutiva con login siempre visible.</p>
       </div>
     </td></tr>
   </tbody>
@@ -100,7 +100,7 @@
   <div class="row l2"><span>3.1 Capturas de pantalla del Frontend</span><span class="lead"></span><span class="pg">{{pg:s31}}</span></div>
   <div class="row l2"><span>3.2 Trazas de terminal y logs de producción</span><span class="lead"></span><span class="pg">{{pg:s32}}</span></div>
   <div class="row l1"><span>Sección 4 · Evaluación UX/UI, heurísticas de Nielsen y prueba con usuario real</span><span class="lead"></span><span class="pg">{{pg:s4}}</span></div>
-  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H12)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
+  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H13)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
   <div class="row l1"><span>Sección 5 · Log de ciberseguridad OWASP (implementado en código)</span><span class="lead"></span><span class="pg">{{pg:s5}}</span></div>
   <div class="row l1"><span>Sección 6 · Registro crítico de Co-Work en el desarrollo</span><span class="lead"></span><span class="pg">{{pg:s6}}</span></div>
   <div class="row l1"><span>Sección 7 · Parte 2: IA Local en tu proyecto (LLMs / SLMs) + Bonus Ollama</span><span class="lead"></span><span class="pg">{{pg:s7}}</span></div>
@@ -184,7 +184,7 @@
 <div class="shot-grid">
   <div class="shot">
     <img src="screenshots/01-login.png" alt="Pantalla de Login">
-    <div class="cap"><b>Captura 1 · Login y registro real (H8 / OWASP API2).</b> Autenticación obligatoria usuario/correo + contraseña (PBKDF2-SHA256), sin barra de demo ni auto-login.</div>
+    <div class="cap"><b>Captura 1 · Landing Page ejecutiva y Login above-the-fold (H8 / H13).</b> Propuesta de valor + acceso inmediato (usuario/correo + contraseña PBKDF2-SHA256) visible sin scroll, sin barra de demo.</div>
   </div>
   <div class="shot">
     <img src="screenshots/02-home.png" alt="Pantalla principal Inicio">
@@ -318,6 +318,11 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
       <td><i>«Se puede configurar la api key desde la interfaz de manera segura sin entrar al servidor?»</i></td>
       <td>Bóveda write-only <b>AES-256-GCM</b> en PostgreSQL (<code>ai_provider_secret</code>, HKDF-SHA256 desde <code>APP_SECRETS_KEY</code>), cabecera <code>x-goog-api-key</code>, pista <code>AIza…XXXX</code>, prueba <code>:test</code>, <code>DELETE</code> y auditoría SHA-256 sin read-back (<code>6866f06</code>).</td>
     </tr>
+    <tr>
+      <td><b>H13</b></td>
+      <td><i>«Hace una landing-page que muestre un poco el proyecto. Deja a la vista facil el login.»</i></td>
+      <td>Landing Page ejecutiva con hero dividido (propuesta de valor + tarjeta editorial de práctica + formulario de Login/Registro visible above-the-fold en <code>y &lt; 750</code>) y showcase conciso sin jerga H9 (<code>4d53123</code>).</td>
+    </tr>
   </tbody>
 </table>
 </section>
@@ -418,6 +423,8 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr><td><code>4e42e41</code></td><td>2026-12-02 19:41</td><td>Verificación E2E de H11 (0 errores/CSP) y refresco de capturas <code>02-home.png</code> y <code>03-atril-player.png</code>.</td></tr>
     <tr><td><code>79ea605</code></td><td>2026-12-02 19:44</td><td>Bitácora HITL verificada (H1–H11), <code>README.md</code> público y borrador v1 del expediente PDF.</td></tr>
     <tr><td><code>6866f06</code></td><td>2026-12-02 20:44</td><td><b>HITL H12:</b> bóveda cifrada write-only AES-256-GCM para API Key Gemini en Consola Admin (OWASP API3).</td></tr>
+    <tr><td><code>1b09f82</code></td><td>2026-12-02 20:48</td><td>Pruebas vivas OWASP API3 H12 (28/28 PASS), bitácora HITL y expediente PDF actualizado.</td></tr>
+    <tr><td><code>4d53123</code></td><td>2026-12-03 10:40</td><td><b>HITL H13:</b> Landing Page ejecutiva con formulario de Login siempre visible above-the-fold.</td></tr>
   </tbody>
 </table>
 </section>
@@ -467,7 +474,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>App Funcionando y Enlaces Verificables</b></td>
       <td class="c"><b>30&nbsp;%</b></td>
       <td>Sitio activo en vivo y repositorio público con commits progresivos reales (sin <code>.zip</code>).</td>
-      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 15+ commits progresivos (p.&nbsp;{{pg:s6}}) · 440 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
+      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 17+ commits progresivos (p.&nbsp;{{pg:s6}}) · 440 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
     </tr>
     <tr>
       <td><b>Arquitectura y Stack Técnico Justificado</b></td>
@@ -479,7 +486,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>Evaluación UX/UI (Nielsen + Usuarios)</b></td>
       <td class="c"><b>20&nbsp;%</b></td>
       <td>5 heurísticas contrastadas con evidencia y prueba con usuario real.</td>
-      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H12 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
+      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H13 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
     </tr>
     <tr>
       <td><b>Reflexión Crítica IA Local (SLMs)</b></td>
