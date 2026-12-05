@@ -1,8 +1,9 @@
 # Bitácora de Co-Work y Human-in-the-Loop (HITL) — Music Gym (Entrega 2, UTN FRBA)
 
-Esta bitácora constituye la evidencia trazable y verificable de la **Sección 6 (Registro Crítico de Co-Work)** y de la **Sección 4 (Prueba con Usuario Real)** del expediente técnico de la Entrega 2 (`Music_Gym_Entrega2_N2.pdf`). Registra cronológicamente todas las decisiones humanas (**H1–H17**), citas textuales de la prueba con usuario real, desvíos arquitectónicos documentados (**ADR-15**, **ADR-16**), bugs críticos interceptados durante la auditoría de silicio y el historial progresivo de commits en el repositorio público `GonzaloRamos/music-gym`.
+Esta bitácora constituye la evidencia trazable y verificable de la **Sección 6 (Registro Crítico de Co-Work)** y de la **Sección 4 (Prueba con Usuario Real)** del expediente técnico de la Entrega 2 (`Music_Gym_Entrega2_N2.pdf`). Registra cronológicamente todas las decisiones humanas (**H1–H18**), citas textuales de la prueba con usuario real, desvíos arquitectónicos documentados (**ADR-15**, **ADR-16**), bugs críticos interceptados durante la auditoría de silicio y el historial progresivo de commits en el repositorio público `GonzaloRamos/music-gym`.
 
-- **Fechas de sesión de implementación y auditoría:** 2 y 3 de diciembre de 2026.
+- **Fechas de sesión de implementación, auditoría y despliegue:** 2, 3 y 5 de diciembre de 2026.
+- **Aplicación en vivo (producción HTTPS):** `https://music-gym.onrender.com` (`https://music-gym.onrender.com/docs`)
 - **Repositorio público:** `https://github.com/GonzaloRamos/music-gym`
 - **Participantes:**
   - **Gonzalo Ramos** — Arquitecto de Software Senior, guitarrista, líder del proyecto y responsable humano de todas las decisiones de arquitectura, producto, seguridad, despliegue y pruebas de usabilidad real (roles Negocio, Lógica, Datos, UX y Cómputo).
@@ -20,7 +21,7 @@ Esta bitácora constituye la evidencia trazable y verificable de la **Sección 6
 
 ---
 
-## 1. Decisiones Human-in-the-Loop (H1–H17)
+## 1. Decisiones Human-in-the-Loop (H1–H18)
 
 Cada decisión humana se registró en tiempo real en cuatro compuertas HITL antes de congelar contratos, antes de desplegar y durante la prueba real del producto sobre el entorno levantado en `http://localhost:8080`.
 
@@ -43,6 +44,7 @@ Cada decisión humana se registró en tiempo real en cuatro compuertas HITL ante
 | **H15** | 2026-12-03 11:15 | Gate #3e *(Usuario real — UX)* | **Cita textual:** *«Además, quiero que la pantalla sea autocontenida, los controles de las sesión estan abajo y tengo que scrollear. La partitura/tab tiene que ser el centro y los controles anexos»* | Rediseño del Atril a una grilla autocontenida `100dvh` sin scroll (`scrollHeight <= 910` en `1440×900`): se oculta el `NavShell` global al ingresar al Atril, la partitura + tablatura ocupa el centro (~75 % del área), un riel lateral compacto (`295px`) muestra temporizador/BPM/escalera/velocidad y el dock inferior fijo mantiene siempre visibles los controles (`Iniciar`, `Repetir etapa`, `Siguiente round`, `Siento molestia`, `Finalizar`). Commit `5b5079d`, verificado en `03-atril-player.png` y `04-atril-stage-mode.png`. |
 | **H16** | 2026-12-03 19:50 | Gate #3f *(Usuario real — bug visual)* | **Cita textual:** *«La barra que marca el pulso del metronomo no esta por sobre la partitura.»* | **Bug CSS Flexbox interceptado por el humano:** `.score-playhead-line` carecía de `left: 0; top: 0;` dentro de un contenedor flex centrado, desplazando el cursor naranja fuera de la partitura, y faltaba el selector `.mgym-active-note use` para iluminar las cabezas SMuFL. Corregido con anclaje explícito `left: 0; top: 0;`, `translate3d(x, top, 0)` + `ResizeObserver` alineado sobre el bounding box del SVG, tira visual de pulso (`1 · 2 · 3 · 4`) directamente sobre el pentagrama y verificación E2E geométrica (`dx <= 20px` en reposo y `dx <= 24px` en reproducción). Commit `a791d0b`. |
 | **H17** | 2026-12-03 19:50 | Gate #3f *(Usuario real — UX)* | **Cita textual:** *«Además, la partituda/tab esta muy grande y quiero poder alejarla a gusto»* | Control interactivo de **Zoom de partitura/TAB (`40%–125%`, por defecto `75%`)** integrado en la cabecera grabada del Atril (`−`, píldora clickeable de reset `75%`, `+` y atajos `-`/`+`/`0`), persistido en `localStorage` (`mgym.scoreZoom`), escalando limpiamente el SVG centrado con re-alineación automática del cursor y verificado en E2E (`75% → 55%` reduce `w55 < w75 * 0.85`). Commit `a791d0b`. |
+| **H18** | 2026-12-05 13:29 | Gate #4 *(Despliegue producción)* | Elección de **Render Free Tier (Blueprint 1-clic, `$0/mes`)**: un servicio web Docker unificado (`infra/Dockerfile.paas` + `render.yaml`) y una base PostgreSQL 16 administrada, conservando el stack Stage 0 Docker Compose intacto. | Se agregaron `AUTO_SEED_ON_BOOT=true`, `EMBEDDED_WORKER=true`, `SERVE_STATIC_DIR` con CSP estricta, normalización `postgres://`, fast-fail de `OLLAMA_BASE_URL=""` y compatibilidad de `seed.py` con usuarios no-superusuario bajo `FORCE RLS` (49/49 tests en `backend/`, simulación local PG16 100 % PASS). Commit `28edc77`. Desplegado y verificado en vivo en `https://music-gym.onrender.com` (`tests/artifacts/prod_smoke_trace.txt`: HTTP 200, RLS cross-tenant `404`, OWASP API2 `401`, `F7 Dm7` `200` y 0 errores de consola/CSP en Chrome Headless). |
 
 ---
 
@@ -103,4 +105,6 @@ La auditoría adversarial en vivo (`qa-verifier`) y las pruebas de usuario real 
 | 19 | `5b5079d` | 2026-12-03 11:23 | `fix(hitl): restore Verovio SMuFL glyphs in DOMPurify sanitizer and redesign zero-scroll score-centered Atril (H14/H15)` | `frontend/` (19/19 Vitest PASS) |
 | 20 | `02f56da` | 2026-12-03 11:29 | `docs(hitl): document H14 Verovio SMuFL bug catch & H15 zero-scroll Atril with refreshed screenshots and PDF` | `tests/`, `entrega2/`, `README.md` |
 | 21 | `a791d0b` | 2026-12-03 19:54 | `fix(hitl): align metronome playhead over score, move beat pulse above staff, and add score zoom control (H16/H17)` | `frontend/` (20/20 Vitest PASS) |
-| 22+ | *(en curso)* | 2026-12-03 19:58+ | Evidencia geométrica E2E H16/H17 (`tests/`, `entrega2/`, `README.md`) y despliegue público HTTPS Gate #4 | `tests/`, `entrega2/`, `README.md` |
+| 22 | `50f66f7` | 2026-12-03 19:58 | `docs(hitl): verify H16 playhead alignment and H17 score zoom with E2E proof, bitácora, and refreshed PDF` | `tests/`, `entrega2/`, `README.md` |
+| 23 | `28edc77` | 2026-12-05 13:38 | `feat(deploy): add unified single-service PaaS image and free-tier Render Blueprint (H18)` | `render.yaml`, `infra/`, `backend/` (49/49 pytest PASS) |
+| 24 | *(cierre)* | 2026-12-05 16:26 | `docs(entrega2): finalize live HTTPS Render URLs, production smoke trace, H18 bitácora, and Entrega 2 PDF` | `tests/artifacts/prod_smoke_trace.txt`, `entrega2/`, `README.md` |

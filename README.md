@@ -7,6 +7,19 @@
 
 ---
 
+## Aplicación en Vivo (Producción HTTPS · Render Free Tier)
+
+| Recurso | Enlace Directo | Estado |
+|---|---|---|
+| **Aplicación Web (PWA)** | https://music-gym.onrender.com | Activa (HTTPS · Render Blueprint `render.yaml`) |
+| **Documentación OpenAPI / Swagger** | https://music-gym.onrender.com/docs | Activa (35+ endpoints `/v1`) |
+| **Salud y Readiness** | https://music-gym.onrender.com/readyz | Activa (PostgreSQL 16 + `FORCE RLS`) |
+| **Expediente Técnico (PDF)** | `entrega2/Music_Gym_Entrega2_N2.pdf` | Versión 2.0 final verificada |
+
+> *Nota operativa:* Al correr en Render Free Tier (`$0/mes`), el primer request tras inactividad puede demorar ~30–50 s en despertar el contenedor; luego responde en ~300 ms. Para desplegar una instancia propia en 1 clic: `render.yaml` + `infra/Dockerfile.paas`.
+
+---
+
 ## Arquitectura en una línea
 
 **La IA propone; el motor determinístico dispone.**  
@@ -94,13 +107,13 @@ Desde **Administración → Configuración de IA** (cuenta `admin`), se puede co
 
 ---
 
-## Suite de Pruebas (441 tests automatizados)
+## Suite de Pruebas (445 tests automatizados)
 
 ```bash
 # 1. Motor musical determinístico y emisor MEI 5.1 (348 tests)
 make test-engine
 
-# 2. Backend FastAPI, RLS, Auth PBKDF2, Gateway ADR-16, H7 y bóveda AES-256-GCM H12 (45 tests)
+# 2. Backend FastAPI, RLS, Auth PBKDF2, Gateway ADR-16, H7, bóveda H12 y modo PaaS H18 (49 tests)
 make test-backend
 
 # 3. Frontend React/TS, paridad del motor, DOMPurify SMuFL, Playhead/Zoom y H8–H17 (20 tests)

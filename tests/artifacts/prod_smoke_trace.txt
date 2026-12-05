@@ -1,0 +1,30 @@
+# Music Gym — Live Production HTTPS Verification Trace (HITL Gate #4)
+# Target: https://music-gym.onrender.com
+# Captured at: 2026-12-05T19:24:01.958263+00:00
+# Note: All JWT tokens and credentials are omitted/redacted.
+
+GET / -> HTTP 200 (384 ms)
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+GET /healthz -> HTTP 200 (303 ms)
+  {"status": "ok", "version": "1.0.0"}
+GET /readyz -> HTTP 200 (306 ms)
+  {"status": "degraded", "db": "ok", "engine_version": "1.0.0", "ai_execution_mode": "hybrid_gemini", "ollama_reachable": false, "effective_level": "L2"}
+GET /docs -> HTTP 200 (305 ms)
+GET /openapi.json -> HTTP 200 (822 ms)
+
+GET /v1/auth/personas (unauthenticated) -> HTTP 401 (224 ms) [OWASP API2 PASS]
+POST /v1/auth/login (lucia) -> HTTP 200 (285 ms) | GET /v1/routines -> HTTP 200 (215 ms, count=8)
+POST /v1/auth/login (tomas) -> HTTP 200 (297 ms) | Cross-tenant GET /v1/routines/0d7e6f00-0070-5e6a-acf0-dd727ebbd7b2 -> HTTP 404 (229 ms) [PG16 RLS PASS]
+POST /v1/auth/login (laura) -> HTTP 200 (386 ms) | GET /v1/teachers/me/students/progress -> HTTP 200 (306 ms, students=1, semaphore_only=True)
+POST /v1/auth/login (admin) -> HTTP 200 (306 ms) | GET /v1/admin/ai-config -> HTTP 200 (303 ms) | GET /v1/admin/telemetry -> HTTP 200 (311 ms)
+  ai-config: {"schema_version": "ai_config.v1", "execution_mode": "hybrid_gemini", "active_ollama_model": "qwen2.5:1.5b", "gemini_primary_model": "gemini-2.5-flash", "gemini_fallback_model": "gemini-2.5-flash-lite", "kill_switch_active": false, "kill_switch_reason": null, "degradation_override": "auto", "monthly_budget_usd": 10.0, "daily_budget_usd": 1.0, "effective_level": "L2", "gemini_api_key_configured": false, "gemini_key_source": "none", "gemini_key_hint": null, "gemini_key_updated_at": null, "ollama_reachable": false, "active_fallback_chain": ["gemini:gemini-2.5-flash", "gemini:gemini-2.5-flash-lite", "ollama:qwen2.5:1.5b", "deterministic:l2-template"], "updated_at": "2026-12-05T19:18:37.384300+00:00", "updated_by": "system-init"}
+  telemetry-summary: {"spend_month_usd": 0.0, "spend_day_usd": 0.0, "total_calls_month": 1, "p95_latency_ms": 0}
+
+POST /v1/theory:query (Dm7) -> HTTP 200 (507 ms)
+  {"consulta": {"schema_version": "consulta.v1", "op": "enarmonias", "acorde": {"raiz": "D", "calidad": "m7", "bajo": null}, "escala": null, "nota_origen": null, "nota_destino": null, "instrumento": "guitar_6", "afinacion": "E_standard", "unresolved": []}, "answer": {"symbol": "Dm7", "pitch_classes": [2, 5, 9, 0], "notes_cde": ["D", "F", "A", "C"], "notes_doremi": ["Re", "Fa", "La", "Do"], "enharmonic_spellings": ["C##m7", "Ebbm7"], "equivalent_chords_same_pcs": ["F6/D"]}, "answer_text": "Dm7: notas [D, F, A, C]. Enarmonías de raíz: C##m7, Ebbm7. Acordes equivalentes (mismas alturas): F6/D.", "source": "deterministic_parser", "model_key": "deterministic:l2-template", "execution_mode": "hybrid_gemini", "latency_ms": 0, "tokens_in": 0, "tokens_out": 0, "degraded": true}
+Chrome Headless https://music-gym.onrender.com/ -> PASS (3692 ms, 0 console errors, 0 page errors, 0 CSP violations)
+Chrome Headless https://music-gym.onrender.com/docs -> PASS (2077 ms, 0 console errors, 0 page errors, 0 CSP violations)

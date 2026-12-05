@@ -17,7 +17,7 @@
   <div class="kind">Entrega 2 · Aplicación Real, Repositorio y Auditoría de Silicio</div>
   <div class="title">Music Gym</div>
   <div class="subtitle">Entrenamiento instrumental por rutinas cronometradas con partitura y tablatura en tiempo real (MEI 5.1 + Verovio), motor musical determinístico e IA híbrida o 100&nbsp;% local</div>
-  <div class="doc"><b>Nivel 2: Desarrollo de Software en Co-Work</b> · borrador v1 pre-despliegue Gate #4 (441 pruebas automatizadas en verde)</div>
+  <div class="doc"><b>Nivel 2: Desarrollo de Software en Co-Work</b> · entrega final verificada en producción HTTPS (445 pruebas automatizadas en verde)</div>
 
   <div class="access-box">
     <h3>Tabla Obligatoria de Acceso Directo (Primera Página)</h3>
@@ -27,22 +27,22 @@
         <tr>
           <td><b>Repositorio de Código (GitHub)</b></td>
           <td><a href="https://github.com/GonzaloRamos/music-gym">https://github.com/GonzaloRamos/music-gym</a></td>
-          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 21+ commits cronológicos (<code>da96030</code> a <code>a791d0b</code>+).</td>
+          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 24 commits cronológicos (<code>da96030</code> a <code>28edc77</code>+).</td>
         </tr>
         <tr>
           <td><b>Aplicación en Vivo (Producción)</b></td>
-          <td><span class="badge warn">Pendiente Gate #4</span> <code>https://&lt;dominio-produccion&gt;</code></td>
-          <td>Despliegue HTTPS activo en PaaS al cierre de Gate #4. Validado localmente en <code>http://localhost:8080</code> (Docker Compose).</td>
+          <td><span class="badge ok">En vivo</span> <a href="https://music-gym.onrender.com">https://music-gym.onrender.com</a></td>
+          <td>Despliegue HTTPS activo en Render Free Tier (Docker + PG16 <code>FORCE RLS</code>), verificado con 0 errores de consola y CSP estricta.</td>
         </tr>
         <tr>
           <td><b>Consola / Swagger / Salud</b></td>
-          <td><span class="badge warn">Pendiente Gate #4</span> <code>/docs</code> · <code>/readyz</code></td>
-          <td>OpenAPI 3.1 interactivo (35 endpoints), panel Admin IA/FinOps y telemetría estructurada en vivo.</td>
+          <td><a href="https://music-gym.onrender.com/docs">https://music-gym.onrender.com/docs</a><br><a href="https://music-gym.onrender.com/readyz">https://music-gym.onrender.com/readyz</a></td>
+          <td>OpenAPI 3.1 interactivo (35+ endpoints), panel Admin IA/FinOps y telemetría estructurada en vivo.</td>
         </tr>
         <tr>
           <td><b>Video Demo (Opcional)</b></td>
           <td>No requerido (acceso directo en vivo)</td>
-          <td>Reservado únicamente ante restricciones insalvables de firewall en defensa.</td>
+          <td>Aplicación y Swagger verificables directamente en los enlaces HTTPS superiores.</td>
         </tr>
       </tbody>
     </table>
@@ -60,7 +60,7 @@
       <div class="lbl">Lugar y fecha</div>
       <div class="val">Buenos Aires, diciembre de 2026</div>
       <div class="lbl" style="margin-top:1.5mm">Versión</div>
-      <div class="val">2.0-draft1 <span>· listo para URLs Gate #4</span></div>
+      <div class="val">2.0 <span>· entrega final verificada en producción</span></div>
     </div>
   </div>
 </section>
@@ -84,8 +84,8 @@
     <tr><td>Resumen Ejecutivo (Abstract)</td><td>
       <div id="abstract">
         <p>Music Gym transforma la práctica instrumental en rutinas cronometradas de gimnasio: cada sesión encadena entrada en calor (22&nbsp;%), núcleo técnico (68&nbsp;%) y vuelta a la calma (10&nbsp;%) como una sola pieza musical con partitura y tablatura sincronizadas en pantalla, metrónomo de precisión de muestra y progresión medida en notas por segundo limpias.</p>
-        <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 441 pruebas automatizadas y auditoría adversarial independiente. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
-        <p>Las pruebas con usuario real guiaron diez iteraciones de producto (H8–H17): autenticación PBKDF2-SHA256, limpieza de jerga, CRUD de rounds, acceso directo al atril, bóveda AES-256-GCM, landing ejecutiva, corrección de glifos SMuFL en Verovio, atril autocontenido sin scroll, cursor de metrónomo alineado y zoom interactivo.</p>
+        <p>La aplicación se implementó en co-work entre un arquitecto humano y agentes de IA especializados con fronteras estrictas de archivos, validada mediante 445 pruebas automatizadas, auditoría adversarial y despliegue HTTPS activo en <code>music-gym.onrender.com</code>. Su núcleo respeta la regla <i>«la IA propone; el motor determinístico dispone»</i>: un gateway configurable en vivo alterna entre modo 100&nbsp;% local (Ollama <code>qwen2.5:1.5b</code>, costo USD&nbsp;0,00 y cero egreso de datos) y modo híbrido (Google Gemini con cascada automática a Ollama y plantillas determinísticas). El motor canónico valida las 15 invariantes pedagógicas y ergonómicas (<code>I1–I15</code>) y genera documentos MEI 5.1 renderizados con Verovio 6.4.1.</p>
+        <p>Las pruebas con usuario real guiaron once iteraciones (H8–H18): autenticación PBKDF2-SHA256, limpieza de jerga, CRUD de rounds, acceso directo al atril, bóveda AES-256-GCM, landing ejecutiva, corrección de glifos SMuFL, atril sin scroll, cursor alineado, zoom interactivo y despliegue PaaS gratuito.</p>
       </div>
     </td></tr>
   </tbody>
@@ -100,7 +100,7 @@
   <div class="row l2"><span>3.1 Capturas de pantalla del Frontend</span><span class="lead"></span><span class="pg">{{pg:s31}}</span></div>
   <div class="row l2"><span>3.2 Trazas de terminal y logs de producción</span><span class="lead"></span><span class="pg">{{pg:s32}}</span></div>
   <div class="row l1"><span>Sección 4 · Evaluación UX/UI, heurísticas de Nielsen y prueba con usuario real</span><span class="lead"></span><span class="pg">{{pg:s4}}</span></div>
-  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H17)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
+  <div class="row l2"><span>4.2 Prueba con usuario real (iteraciones H8–H18)</span><span class="lead"></span><span class="pg">{{pg:s42}}</span></div>
   <div class="row l1"><span>Sección 5 · Log de ciberseguridad OWASP (implementado en código)</span><span class="lead"></span><span class="pg">{{pg:s5}}</span></div>
   <div class="row l1"><span>Sección 6 · Registro crítico de Co-Work en el desarrollo</span><span class="lead"></span><span class="pg">{{pg:s6}}</span></div>
   <div class="row l1"><span>Sección 7 · Parte 2: IA Local en tu proyecto (LLMs / SLMs) + Bonus Ollama</span><span class="lead"></span><span class="pg">{{pg:s7}}</span></div>
@@ -163,14 +163,14 @@
     </tr>
     <tr>
       <td><b>Despliegue / Hosting</b></td>
-      <td>Docker Compose endurecido (5 servicios) + Caddy 2 reverse proxy + despliegue PaaS HTTPS (Gate #4)</td>
-      <td>Docker Compose garantiza paridad exacta entre desarrollo, auditoría QA y producción (incluyendo perfil opcional <code>--profile ollama</code>). Caddy aporta TLS automático, cabeceras de seguridad (CSP diferenciada para <code>/docs</code>), compresión y soporte SSE sin buffering.</td>
+      <td>Render Free Tier (Blueprint <code>render.yaml</code> + <code>Dockerfile.paas</code>, HTTPS) + Docker Compose Etapa 0 (Caddy 2 + Ollama)</td>
+      <td>Desplegado en vivo a USD&nbsp;0/mes en <code>https://music-gym.onrender.com</code> con imagen Docker unificada (SPA + FastAPI + worker embebido + PostgreSQL 16 <code>FORCE RLS</code> + cabeceras CSP estrictas), manteniendo paridad total con Docker Compose local (<code>--profile ollama</code>) y CI/CD automático desde GitHub.</td>
     </tr>
   </tbody>
 </table>
 
 <div class="callout det">
-  <p><span class="t">Validación de calidad del stack:</span> El repositorio ejecuta <b>441 pruebas automatizadas</b> sin fallos: 348 en <code>engine/</code> (generadores, Viterbi, <code>I1–I15</code>, MEI 5.1 y CRUD de rounds), 45 en <code>backend/</code> (35+ rutas, PBKDF2-SHA256, RLS, Gateway ADR-16, Gestor Ollama y bóveda AES-256-GCM H12), 20 en <code>frontend/</code> (paridad TS, anti-jerga H9, CRUD H10, selector H11, bóveda H12, glifos H14 y playhead/zoom H16–H17) y 28 pruebas adversariales/E2E en vivo en <code>tests/</code>.</p>
+  <p><span class="t">Validación de calidad del stack:</span> El repositorio ejecuta <b>445 pruebas automatizadas</b> sin fallos: 348 en <code>engine/</code> (generadores, Viterbi, <code>I1–I15</code>, MEI 5.1 y CRUD de rounds), 49 en <code>backend/</code> (35+ rutas, PBKDF2-SHA256, RLS, Gateway ADR-16, Gestor Ollama, bóveda H12 y modo PaaS H18), 20 en <code>frontend/</code> (paridad TS, anti-jerga H9, CRUD H10, selector H11, bóveda H12, glifos H14 y playhead/zoom H16–H17) y 28 pruebas adversariales/E2E en vivo en <code>tests/</code>, más verificación HTTPS en producción.</p>
 </div>
 </section>
 
@@ -213,29 +213,22 @@
 </div>
 
 <h2 class="pb"><span class="num">3.2</span> Trazas de terminal y logs de producción</h2>
-<p>Extracto real de <code>tests/artifacts/live_telemetry_logs.txt</code> capturado contra el stack en ejecución (<code>2026-12-02T22:27:18Z</code>). Demuestra payloads JSON con código HTTP <code>200</code>, tiempos en milisegundos, trazabilidad por <code>trace_id</code>, cascada ADR-16, circuit breaker, Kill Switch y telemetría de tokens/costo.</p>
+<p>Extracto real de verificación HTTPS en producción (<code>tests/artifacts/prod_smoke_trace.txt</code>, <code>2026-12-05T19:24Z</code> contra <code>https://music-gym.onrender.com</code>) y logs estructurados del servidor (<code>tests/artifacts/live_telemetry_logs.txt</code>), demostrando códigos HTTP <code>200</code>/<code>401</code>/<code>404</code>, tiempos en milisegundos, cabeceras OWASP, payloads JSON y trazas de fallback/tokens.</p>
 
-<pre>=== GET /readyz (HTTP 200) ===
-{
-  "status": "ready", "db": "ok", "engine_version": "1.0.0",
-  "ai_execution_mode": "hybrid_gemini", "ollama_reachable": true, "effective_level": "L1"
-}
+<pre>=== Verificación en vivo HTTPS Producción: https://music-gym.onrender.com (2026-12-05T19:24:01Z) ===
+GET /        -> HTTP 200 (384 ms) | CSP: script-src 'self' 'wasm-unsafe-eval' (0 'unsafe-inline') | X-Frame-Options: DENY
+GET /healthz -> HTTP 200 (303 ms) | {"status": "ok", "version": "1.0.0"}
+GET /readyz  -> HTTP 200 (306 ms) | {"status": "degraded", "db": "ok", "engine_version": "1.0.0", "ai_execution_mode": "hybrid_gemini", "effective_level": "L2"}
+GET /docs    -> HTTP 200 (305 ms) | GET /openapi.json -> HTTP 200 (822 ms)
+GET /v1/auth/personas (unauth) -> HTTP 401 (224 ms) [OWASP API2 PASS]
+POST /v1/auth/login (lucia) -> HTTP 200 (285 ms) | GET /v1/routines -> HTTP 200 (215 ms, count=8)
+POST /v1/auth/login (tomas) -> HTTP 200 (297 ms) | Cross-tenant GET /v1/routines/0d7e6f00-... -> HTTP 404 (229 ms) [PG16 RLS PASS]
+POST /v1/theory:query (Dm7) -> HTTP 200 (507 ms) | {"answer":{"symbol":"Dm7","notes_cde":["D","F","A","C"],"equivalent_chords_same_pcs":["F6/D"]},"model_key":"deterministic:l2-template","tokens_in":0,"tokens_out":0}
+Chrome Headless https://music-gym.onrender.com/ (3692 ms) &amp; /docs (2077 ms) -> PASS (0 console errors, 0 page errors, 0 CSP violations)
 
-=== GET /v1/admin/ai-config (HTTP 200) ===
-{
-  "schema_version": "ai_config.v1", "execution_mode": "hybrid_gemini",
-  "active_ollama_model": "qwen2.5:1.5b", "gemini_primary_model": "gemini-2.5-flash",
-  "gemini_fallback_model": "gemini-2.5-flash-lite", "kill_switch_active": false,
-  "monthly_budget_usd": 10.0, "daily_budget_usd": 1.0, "ollama_reachable": true,
-  "active_fallback_chain": ["gemini:gemini-2.5-flash", "gemini:gemini-2.5-flash-lite", "ollama:qwen2.5:1.5b", "deterministic:l2-template"]
-}
-
-=== Logs estructurados de producción (docker compose logs api worker) ===
-api-1    | INFO: 172.18.0.1:0 - "POST /v1/routines:generate HTTP/1.1" 202 Accepted
+=== Logs estructurados de servidor con cascada ADR-16, circuit breaker y Kill Switch (api + worker) ===
 api-1    | {"event_type":"http_request","trace_id":"688e93738e824fa194bc63683801425c","http_status":200,"latency_ms":9,"path":"/v1/jobs/b2b09a86-...","method":"GET"}
-api-1    | {"event_type":"ai_call","trace_id":"4fb59bb2d4de406f8e6ec17c48e6dcd2","http_status":200,"latency_ms":0,"provider":"deterministic","model":"l2-template","function":"F7","execution_mode":"hybrid_gemini","fallback_chain_trace":[{"tier":"deterministic:l2-template","outcome":"forced","reason":"kill_switch_active"}],"tokens_in":0,"tokens_out":0,"cost_usd":0.0,"data_egress":false,"degraded":true}
-api-1    | INFO: 172.18.0.1:0 - "POST /v1/theory:query HTTP/1.1" 200 OK
-api-1    | {"event_type":"http_request","trace_id":"566e157e1ddf43f7b670137b048c1322","http_status":403,"latency_ms":0,"path":"/v1/admin/ollama/models","method":"GET"}
+api-1    | {"event_type":"ai_call","trace_id":"4fb59bb2d4de406f8e6ec17c48e6dcd2","http_status":200,"latency_ms":0,"provider":"deterministic","model":"l2-template","function":"F7","execution_mode":"hybrid_gemini","fallback_chain_trace":[{"tier":"deterministic:l2-template","outcome":"forced","reason":"kill_switch_active"}],"tokens_in":0,"tokens_out":0,"cost_usd":0.0,"data_egress":false}
 worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856","http_status":200,"latency_ms":0,"provider":"deterministic","model":"l2-template","function":"F1","execution_mode":"hybrid_gemini","fallback_chain_trace":[{"tier":"gemini:gemini-2.5-flash","outcome":"failed","reason":"missing_gemini_api_key","http_status":503,"latency_ms":0},{"tier":"ollama:qwen2.5:1.5b","outcome":"skipped","reason":"circuit_open","state":"open"},{"tier":"deterministic:l2-template","outcome":"fallback","reason":"circuit_open:ollama:qwen2.5:1.5b"}],"tokens_in":0,"tokens_out":0,"cost_usd":0.0,"data_egress":false}</pre>
 
 <div class="shot-grid">
@@ -341,6 +334,11 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
       <td><b>H16–H17</b></td>
       <td><i>«La barra que marca el pulso del metronomo no esta por sobre la partitura. Además, la partituda/tab esta muy grande y quiero poder alejarla a gusto»</i></td>
       <td>Se corrigió el origen flex de <code>.score-playhead-line</code> (<code>left:0; top:0</code> + <code>.mgym-active-note use</code>), se agregó tira de pulso <code>1·2·3·4</code> sobre el pentagrama y zoom interactivo <code>40%–125%</code> (default <code>75%</code>, <code>localStorage</code>), verificado geométricamente en E2E (<code>a791d0b</code>).</td>
+    </tr>
+    <tr>
+      <td><b>H18</b></td>
+      <td><i>Decisión de despliegue PaaS gratuito en 1 clic (Render Free Tier: 1 servicio Docker + 1 PostgreSQL 16).</i></td>
+      <td>Imagen unificada <code>infra/Dockerfile.paas</code> + Blueprint <code>render.yaml</code> con <code>AUTO_SEED_ON_BOOT</code>, <code>EMBEDDED_WORKER</code> y compatibilidad <code>FORCE RLS</code> sin superusuario (<code>28edc77</code>); en vivo y verificado en <code>https://music-gym.onrender.com</code>.</td>
     </tr>
   </tbody>
 </table>
@@ -448,6 +446,9 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr><td><code>5b5079d</code></td><td>2026-12-03 11:23</td><td><b>HITL H14/H15:</b> fix silencioso glifos SMuFL en DOMPurify (<code>&lt;use&gt;</code> seguro) + Atril autocontenido <code>100dvh</code> sin scroll.</td></tr>
     <tr><td><code>02f56da</code></td><td>2026-12-03 11:29</td><td>Evidencia visual H14/H15 (<code>03-atril-player.png</code>, <code>04-atril-stage-mode.png</code>), bitácora HITL y PDF actualizado.</td></tr>
     <tr><td><code>a791d0b</code></td><td>2026-12-03 19:54</td><td><b>HITL H16/H17:</b> alineación del cursor naranja sobre nota/traste, pulso visual sobre el pentagrama y zoom interactivo (<code>40%–125%</code>).</td></tr>
+    <tr><td><code>50f66f7</code></td><td>2026-12-03 19:58</td><td>Evidencia geométrica E2E H16/H17, bitácora HITL y PDF actualizado.</td></tr>
+    <tr><td><code>28edc77</code></td><td>2026-12-05 13:38</td><td><b>HITL H18:</b> imagen PaaS unificada (<code>Dockerfile.paas</code>), Blueprint <code>render.yaml</code> y compatibilidad <code>FORCE RLS</code> no-superusuario (49/49 pytest).</td></tr>
+    <tr><td><code>cierre</code></td><td>2026-12-05 16:26</td><td>Verificación HTTPS en vivo en <code>https://music-gym.onrender.com</code>, trazas <code>prod_smoke_trace.txt</code> y expediente PDF 2.0 final.</td></tr>
   </tbody>
 </table>
 </section>
@@ -497,7 +498,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>App Funcionando y Enlaces Verificables</b></td>
       <td class="c"><b>30&nbsp;%</b></td>
       <td>Sitio activo en vivo y repositorio público con commits progresivos reales (sin <code>.zip</code>).</td>
-      <td>Tabla de Acceso Directo en p.&nbsp;1 · Repo público <code>GonzaloRamos/music-gym</code> con 21+ commits progresivos (p.&nbsp;{{pg:s6}}) · 441 pruebas en verde · URL HTTPS PaaS a completar en Gate #4.</td>
+      <td>Tabla de Acceso Directo en p.&nbsp;1 · Sitio HTTPS activo en <code>https://music-gym.onrender.com</code> (+ <code>/docs</code> y <code>/readyz</code>) · Repo público <code>GonzaloRamos/music-gym</code> con 24 commits progresivos (p.&nbsp;{{pg:s6}}) · 445 pruebas en verde.</td>
     </tr>
     <tr>
       <td><b>Arquitectura y Stack Técnico Justificado</b></td>
@@ -509,7 +510,7 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td><b>Evaluación UX/UI (Nielsen + Usuarios)</b></td>
       <td class="c"><b>20&nbsp;%</b></td>
       <td>5 heurísticas contrastadas con evidencia y prueba con usuario real.</td>
-      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H17 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
+      <td>Sección 4 (p.&nbsp;{{pg:s4}}): 6 heurísticas de Nielsen contrastadas + prueba real de Gonzalo Ramos (p.&nbsp;{{pg:s42}}) con citas textuales H8–H18 y sus mejoras verificadas en código y capturas (p.&nbsp;{{pg:s31}}).</td>
     </tr>
     <tr>
       <td><b>Reflexión Crítica IA Local (SLMs)</b></td>

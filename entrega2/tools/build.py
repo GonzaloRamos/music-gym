@@ -56,11 +56,12 @@ REQUIRED_TEXT = [
     "SECCIÓN 7 · PARTE 2: IA LOCAL EN TU PROYECTO",
     "SECCIÓN 8 · MATRIZ DE EVALUACIÓN FINAL",
     "GonzaloRamos/music-gym",
+    "https://music-gym.onrender.com",
     "qwen2.5:1.5b",
     "OWASP LLM01",
     "OWASP API2",
 ]
-FORBIDDEN_TEXT = ["Syntax error", "[ Ingrese", "{{pg:", "{{hash:", "<!--#svg", "undefined", "NaN"]
+FORBIDDEN_TEXT = ["Syntax error", "[ Ingrese", "{{pg:", "{{hash:", "<!--#svg", "undefined", "NaN", "Pendiente", "https://<"]
 
 MERMAID_CONFIG = {
     "startOnLoad": False,
