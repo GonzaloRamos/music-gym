@@ -1,0 +1,21 @@
+# BuildKit Dockerfile-specific ignore for infra/Dockerfile.paas
+.git
+.env
+.env.*
+!.env.example
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/*.pyc
+**/*.egg-info
+**/node_modules
+frontend/dist
+frontend/.vite
+frontend/coverage
+tests
+entrega2
+pgdata
+blobs

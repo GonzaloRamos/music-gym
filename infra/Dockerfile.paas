@@ -1,0 +1,79 @@
+# ==============================================================================
+# Music Gym — Unified Single-Service Production Image for PaaS (Render Free Tier)
+# Multi-stage build:
+#   1. frontend-builder (node:20-alpine)  : builds React 19 + Verovio 6.4.1 PWA
+#   2. backend-builder  (python:3.12-slim): installs engine/ + backend/ into venv
+#   3. runtime          (python:3.12-slim): non-root appuser serving API, embedded
+#                                           worker, and static PWA on $PORT
+# ==============================================================================
+
+FROM node:20-alpine AS frontend-builder
+
+WORKDIR /src/frontend
+
+COPY frontend/package*.json ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY frontend/ ./
+RUN npm run build
+
+
+FROM python:3.12-slim AS backend-builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /build
+COPY engine /build/engine
+COPY backend /build/backend
+
+RUN pip install --upgrade pip setuptools wheel \
+    && if [ -f /build/engine/pyproject.toml ]; then pip install /build/engine; fi \
+    && if [ -f /build/backend/requirements.txt ]; then pip install -r /build/backend/requirements.txt; fi \
+    && if [ -f /build/backend/pyproject.toml ]; then pip install /build/backend; fi
+
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app/backend:/app/engine" \
+    PORT="10000" \
+    SERVE_STATIC_DIR="/app/static_frontend" \
+    BLOB_STORAGE_DIR="/app/blobs"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 appuser \
+    && useradd --uid 10001 --gid 10001 --shell /usr/sbin/nologin --create-home appuser
+
+WORKDIR /app
+
+COPY --from=backend-builder /opt/venv /opt/venv
+COPY --chown=10001:10001 engine /app/engine
+COPY --chown=10001:10001 backend /app/backend
+COPY --chown=10001:10001 contracts /app/contracts
+COPY --from=frontend-builder --chown=10001:10001 /src/frontend/dist /app/static_frontend
+
+RUN mkdir -p /app/blobs && chown 10001:10001 /app/blobs
+
+USER 10001:10001
+WORKDIR /app/backend
+
+EXPOSE 10000
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["sh", "-c", "python -c \"import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\\\"PORT\\\", \\\"10000\\\")}/healthz', timeout=3)\""]
+
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000} --proxy-headers --forwarded-allow-ips='*'"]

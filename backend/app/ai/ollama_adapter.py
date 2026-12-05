@@ -34,7 +34,15 @@ class OllamaAdapter:
         temperature: float = 0.1,
         max_output_tokens: int = 1024,
     ) -> AdapterResult:
-        base = self._settings.ollama_base_url.rstrip("/")
+        base = (self._settings.ollama_base_url or "").strip().rstrip("/")
+        if not base:
+            raise AdapterError(
+                "Ollama not configured (OLLAMA_BASE_URL is empty)",
+                reason="ollama_not_configured",
+                http_status=503,
+                retryable=False,
+                latency_ms=0,
+            )
         url = f"{base}/api/chat"
 
         payload: dict[str, Any] = {

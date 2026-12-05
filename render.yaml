@@ -1,0 +1,64 @@
+# ==============================================================================
+# Music Gym — Render.com 100% Free-Tier Blueprint (H18)
+# 2 resources only ($0/month):
+#   1. music-gym-db : Managed PostgreSQL 16 (Free plan)
+#   2. music-gym    : Unified Docker Web Service (React PWA + FastAPI + Embedded Worker)
+#
+# Notes:
+#   - AUTO_SEED_ON_BOOT=true idempotently applies schema_rls.sql + seeds demo accounts.
+#   - GEMINI_API_KEY is optional here: Admin can configure an encrypted write-only
+#     Gemini API key directly from the Admin Console UI (AES-256-GCM vault).
+#   - Without Gemini or Ollama, the deterministic music engine (L2) guarantees 100% uptime.
+# ==============================================================================
+
+databases:
+  - name: music-gym-db
+    databaseName: music_gym
+    plan: free
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: music-gym
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.paas
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: AUTH_MODE
+        value: local
+      - key: AUTO_SEED_ON_BOOT
+        value: "true"
+      - key: EMBEDDED_WORKER
+        value: "true"
+      - key: SERVE_STATIC_DIR
+        value: /app/static_frontend
+      - key: DATABASE_URL
+        fromDatabase:
+          name: music-gym-db
+          property: connectionString
+      - key: DATABASE_ADMIN_URL
+        fromDatabase:
+          name: music-gym-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_SECRETS_KEY
+        generateValue: true
+      - key: AI_EXECUTION_MODE
+        value: hybrid_gemini
+      - key: GEMINI_PRIMARY_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-2.5-flash-lite
+      - key: OLLAMA_BASE_URL
+        value: ""
+      - key: MONTHLY_AI_BUDGET_USD
+        value: "10.0"
+      - key: GEMINI_API_KEY
+        sync: false

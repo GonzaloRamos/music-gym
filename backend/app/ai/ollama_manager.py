@@ -122,7 +122,10 @@ class OllamaManager:
 
     async def probe_tags(self) -> tuple[bool, list[dict[str, Any]]]:
         """Fetch live installed tags from {OLLAMA_BASE_URL}/api/tags with short timeout."""
-        url = f"{self._settings.ollama_base_url.rstrip('/')}/api/tags"
+        base = (self._settings.ollama_base_url or "").strip().rstrip("/")
+        if not base:
+            return False, []
+        url = f"{base}/api/tags"
         try:
             if self._client is not None:
                 resp = await self._client.get(url, timeout=3.0)
@@ -259,7 +262,24 @@ class OllamaManager:
             action="ollama.pull.started",
             payload={"model": model},
         )
-        url = f"{self._settings.ollama_base_url.rstrip('/')}/api/pull"
+        base = (self._settings.ollama_base_url or "").strip().rstrip("/")
+        if not base:
+            err_payload = {
+                "model": model,
+                "status": "error",
+                "detail": "Ollama no está configurado en este entorno (OLLAMA_BASE_URL vacío).",
+                "done": True,
+            }
+            yield f"event: error\ndata: {json.dumps(err_payload)}\n\n"
+            await self._repo.release_ollama_pull_lock(model)
+            await self._repo.append_audit_log(
+                tenant_id=tenant_id,
+                actor_user_id=actor_user_id,
+                action="ollama.pull.failed",
+                payload={"model": model, "error": "ollama_not_configured"},
+            )
+            return
+        url = f"{base}/api/pull"
         succeeded = False
         error_msg: str | None = None
         try:

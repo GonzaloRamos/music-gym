@@ -1,26 +1,20 @@
 # ==============================================================================
-# Music Gym — Render.com PaaS Blueprint (Ready for HITL Gate #4 Live Deploy)
-# Docs: https://docs.render.com/blueprint-spec
-#
-# Notes:
-#   - Provision PostgreSQL 16 (enable pgvector extension via migration/bootstrap).
-#   - Set GEMINI_API_KEY manually in Render Dashboard (sync: false — never commit).
-#   - For cloud PaaS deploy without a local Ollama GPU/daemon, hybrid_gemini uses
-#     Gemini primary -> Gemini fallback -> Deterministic L2 seamlessly.
+# NOTE: Render.com auto-discovers the authoritative Blueprint at repo root:
+#   /render.yaml
+# This copy is kept synchronized with root /render.yaml for reference.
 # ==============================================================================
 
 databases:
   - name: music-gym-db
     databaseName: music_gym
-    user: mgym_admin
     plan: free
     postgresMajorVersion: "16"
 
 services:
   - type: web
-    name: music-gym-api
+    name: music-gym
     runtime: docker
-    dockerfilePath: ./infra/Dockerfile.backend
+    dockerfilePath: ./infra/Dockerfile.paas
     dockerContext: .
     plan: free
     healthCheckPath: /healthz
@@ -29,6 +23,14 @@ services:
         value: production
       - key: LOG_LEVEL
         value: INFO
+      - key: AUTH_MODE
+        value: local
+      - key: AUTO_SEED_ON_BOOT
+        value: "true"
+      - key: EMBEDDED_WORKER
+        value: "true"
+      - key: SERVE_STATIC_DIR
+        value: /app/static_frontend
       - key: DATABASE_URL
         fromDatabase:
           name: music-gym-db
@@ -37,87 +39,19 @@ services:
         fromDatabase:
           name: music-gym-db
           property: connectionString
-      - key: AUTH_MODE
-        value: local
       - key: JWT_SECRET
+        generateValue: true
+      - key: APP_SECRETS_KEY
         generateValue: true
       - key: AI_EXECUTION_MODE
         value: hybrid_gemini
-      - key: GEMINI_API_KEY
-        sync: false
       - key: GEMINI_PRIMARY_MODEL
         value: gemini-2.5-flash
       - key: GEMINI_FALLBACK_MODEL
         value: gemini-2.5-flash-lite
-      - key: OLLAMA_DEFAULT_MODEL
-        value: qwen2.5:1.5b
+      - key: OLLAMA_BASE_URL
+        value: ""
       - key: MONTHLY_AI_BUDGET_USD
         value: "10.0"
-      - key: CORS_ORIGINS
-        sync: false
-
-  - type: worker
-    name: music-gym-worker
-    runtime: docker
-    dockerfilePath: ./infra/Dockerfile.backend
-    dockerContext: .
-    dockerCommand: python -m app.workers.runner
-    plan: starter
-    envVars:
-      - key: APP_ENV
-        value: production
-      - key: LOG_LEVEL
-        value: INFO
-      - key: DATABASE_URL
-        fromDatabase:
-          name: music-gym-db
-          property: connectionString
-      - key: DATABASE_ADMIN_URL
-        fromDatabase:
-          name: music-gym-db
-          property: connectionString
-      - key: AI_EXECUTION_MODE
-        value: hybrid_gemini
       - key: GEMINI_API_KEY
         sync: false
-      - key: GEMINI_PRIMARY_MODEL
-        value: gemini-2.5-flash
-      - key: GEMINI_FALLBACK_MODEL
-        value: gemini-2.5-flash-lite
-      - key: OLLAMA_DEFAULT_MODEL
-        value: qwen2.5:1.5b
-      - key: MONTHLY_AI_BUDGET_USD
-        value: "10.0"
-
-  - type: web
-    name: music-gym-web
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    headers:
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://*.onrender.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Permissions-Policy
-        value: "camera=(), microphone=(), geolocation=(), payment=()"
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_BASE_URL
-        fromService:
-          type: web
-          name: music-gym-api
-          property: hostport

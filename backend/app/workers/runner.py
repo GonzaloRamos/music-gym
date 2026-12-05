@@ -201,33 +201,42 @@ async def process_claimed_job(
         return {"error": exc.__class__.__name__}
 
 
-async def run_worker_loop() -> None:
+async def run_worker_loop(
+    stop_event: asyncio.Event | None = None,
+    repo: Any | None = None,
+    install_signals: bool = True,
+) -> None:
     settings = get_settings()
-    repo = PostgresRepository()
-    gateway = AIGateway(repo, settings=settings)
+    active_repo = repo or PostgresRepository()
+    gateway = AIGateway(active_repo, settings=settings)
     pipeline = AIPipeline(gateway)
 
-    stop_event = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        try:
-            loop.add_signal_handler(sig, stop_event.set)
-        except NotImplementedError:
-            pass
+    ev = stop_event or asyncio.Event()
+    if install_signals:
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            try:
+                loop.add_signal_handler(sig, ev.set)
+            except NotImplementedError:
+                pass
 
     print(json.dumps({"event": "worker_started", "poll_interval_s": settings.worker_poll_interval_s}), flush=True)
-    while not stop_event.is_set():
+    while not ev.is_set():
         try:
-            job = await repo.claim_next_queued_job(lease_seconds=settings.worker_lease_seconds)
+            job = await active_repo.claim_next_queued_job(lease_seconds=settings.worker_lease_seconds)
             if job is not None:
-                await process_claimed_job(repo, job, pipeline)
+                await process_claimed_job(active_repo, job, pipeline)
                 continue
+        except asyncio.CancelledError:
+            break
         except Exception as exc:
             print(json.dumps({"event": "worker_poll_error", "error": exc.__class__.__name__}), file=sys.stderr, flush=True)
         try:
-            await asyncio.wait_for(stop_event.wait(), timeout=settings.worker_poll_interval_s)
+            await asyncio.wait_for(ev.wait(), timeout=settings.worker_poll_interval_s)
         except asyncio.TimeoutError:
             pass
+        except asyncio.CancelledError:
+            break
 
     print(json.dumps({"event": "worker_stopped"}), flush=True)
 

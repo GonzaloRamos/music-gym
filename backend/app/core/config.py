@@ -80,10 +80,13 @@ class Settings(BaseSettings):
     blob_storage_dir: str = Field(default="/app/blobs")
     contracts_dir: Path = Field(default_factory=_default_contracts_dir)
 
-    # Worker settings
+    # Worker & Unified PaaS Single-Service Settings (all default OFF to preserve Stage 0 Compose)
     worker_poll_interval_s: float = Field(default=0.5, gt=0)
     worker_lease_seconds: int = Field(default=60, ge=10)
     inline_worker_fallback: bool = Field(default=False)
+    auto_seed_on_boot: bool = Field(default=False)
+    embedded_worker: bool = Field(default=False)
+    serve_static_dir: str = Field(default="")
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -134,14 +137,25 @@ class Settings(BaseSettings):
 
 
 def normalize_psycopg_url(url: str) -> str:
-    """Convert standard postgresql:// URL to SQLAlchemy psycopg (v3) async/sync driver URL."""
-    if url.startswith("postgresql+psycopg://"):
-        return url
-    if url.startswith("postgresql://"):
-        return "postgresql+psycopg://" + url[len("postgresql://") :]
-    if url.startswith("postgres://"):
-        return "postgresql+psycopg://" + url[len("postgres://") :]
-    return url
+    """Convert standard postgres:// or postgresql:// URL to SQLAlchemy psycopg (v3) driver URL."""
+    cleaned = (url or "").strip()
+    if cleaned.startswith("postgresql+psycopg://"):
+        return cleaned
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    return cleaned
+
+
+def normalize_raw_pg_dsn(url: str) -> str:
+    """Convert postgres:// or postgresql+psycopg:// URL into a raw libpq/psycopg DSN."""
+    cleaned = (url or "").strip()
+    if cleaned.startswith("postgresql+psycopg://"):
+        return "postgresql://" + cleaned[len("postgresql+psycopg://") :]
+    if cleaned.startswith("postgres://"):
+        return "postgresql://" + cleaned[len("postgres://") :]
+    return cleaned
 
 
 @lru_cache(maxsize=1)
