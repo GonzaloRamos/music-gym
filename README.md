@@ -16,7 +16,16 @@
 | **Salud y Readiness** | https://music-gym.onrender.com/readyz | Activa (PostgreSQL 16 + `FORCE RLS`) |
 | **Expediente Técnico (PDF)** | `entrega2/Music_Gym_Entrega2_N2.pdf` | Versión 2.0 final verificada |
 
-> *Nota operativa:* Al correr en Render Free Tier (`$0/mes`), el primer request tras inactividad puede demorar ~30–50 s en despertar el contenedor; luego responde en ~300 ms. Para desplegar una instancia propia en 1 clic: `render.yaml` + `infra/Dockerfile.paas`.
+> *Nota operativa:* Al correr en Render Free Tier (`$0/mes`), el primer request tras inactividad puede demorar ~30–60 s en despertar la instancia; las siguientes solicitudes responden en ~300 ms. Para desplegar una instancia propia en 1 clic: `render.yaml` + `infra/Dockerfile.paas`.
+
+### Guía rápida de evaluación en producción (5 minutos)
+
+1. Abrir **https://music-gym.onrender.com** e ingresar con `lucia` / `Lucia2026!` (también acepta correo o **«Crear cuenta»**). Pulsar **«Tocar en Atril»** → **«Iniciar»** (partitura + TAB, cursor naranja, metrónomo, zoom `−`/`+`, **Modo Escenario**, **«Siento molestia»** y **«Finalizar»**).
+2. En **Editor**, probar **«+ Agregar round»**, **«Editar»**, **«Eliminar»** y el **Asistente**.
+3. En **Progreso y Teoría**, consultar `Dm7` para ver el diapasón y equivalencias.
+4. Cerrar sesión e ingresar como `laura` / `Laura2026!` (**Panel Docente**: semáforo de bienestar sin dolor numérico) y luego como `tomas` / `Tomas2026!` (aislamiento total entre estudios).
+5. Ingresar como `admin` / `Admin2026!` (**Administración**: Modo Local vs. Híbrido, Gestor Ollama, bóveda cifrada de clave Gemini, interruptor de emergencia y telemetría) y abrir **https://music-gym.onrender.com/docs** (OpenAPI 3.1).
+6. En Render Free no corre Ollama local: sin clave Gemini el sistema opera con respaldo automático de plantillas (HTTP 200, costo `$0`); para activar Gemini en vivo, pegar una clave en la bóveda cifrada de Administración sin reiniciar.
 
 ---
 

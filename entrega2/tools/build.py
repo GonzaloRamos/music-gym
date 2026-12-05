@@ -32,6 +32,7 @@ CHROME = "google-chrome"
 
 TOC = {
     "ficha": ("PORTADA FORMAL Y FICHA TÉCNICA", 2),
+    "guia": ("GUÍA RÁPIDA DE EVALUACIÓN EN PRODUCCIÓN", 3),
     "s1": ("SECCIÓN 1 ·", 3),
     "s2": ("SECCIÓN 2 ·", 3),
     "s3": ("SECCIÓN 3 ·", 3),
@@ -43,10 +44,15 @@ TOC = {
     "s6": ("SECCIÓN 6 ·", 3),
     "s7": ("SECCIÓN 7 ·", 3),
     "s8": ("SECCIÓN 8 ·", 3),
+    "anexo_a": ("ANEXO A ·", 3),
+    "anexo_b": ("ANEXO B ·", 3),
+    "anexo_c": ("ANEXO C ·", 3),
+    "anexo_d": ("ANEXO D ·", 3),
 }
 
 REQUIRED_TEXT = [
     "TABLA OBLIGATORIA DE ACCESO DIRECTO",
+    "GUÍA RÁPIDA DE EVALUACIÓN EN PRODUCCIÓN",
     "SECCIÓN 1 · ARQUITECTURA TÉCNICA DEFINITIVA",
     "SECCIÓN 2 · STACK TECNOLÓGICO JUSTIFICADO",
     "SECCIÓN 3 · EVIDENCIA EMPÍRICA DE SILICIO",
@@ -55,8 +61,21 @@ REQUIRED_TEXT = [
     "SECCIÓN 6 · REGISTRO CRÍTICO DE CO-WORK",
     "SECCIÓN 7 · PARTE 2: IA LOCAL EN TU PROYECTO",
     "SECCIÓN 8 · MATRIZ DE EVALUACIÓN FINAL",
-    "GonzaloRamos/music-gym",
+    "ANEXO A · BITÁCORA HITL COMPLETA",
+    "ANEXO B · HISTORIAL COMPLETO DE COMMITS",
+    "ANEXO C · EVIDENCIA DE PRUEBAS",
+    "ANEXO D · GALERÍA DE CAPTURAS",
+    "https://github.com/GonzaloRamos/music-gym",
     "https://music-gym.onrender.com",
+    "dc20d1c",
+    "lucia",
+    "Lucia2026!",
+    "laura",
+    "Laura2026!",
+    "tomas",
+    "Tomas2026!",
+    "admin",
+    "Admin2026!",
     "qwen2.5:1.5b",
     "OWASP LLM01",
     "OWASP API2",
@@ -146,9 +165,15 @@ def cowork_hash():
     return h.hexdigest()
 
 
+def bitacora_hash():
+    p = ROOT / "cowork" / "bitacora-hitl.md"
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else ""
+
+
 def compose(pages=None):
     src_html = (SRC / "index.html").read_text(encoding="utf-8")
     src_html = src_html.replace("{{hash:cowork}}", cowork_hash()[:16])
+    src_html = src_html.replace("{{hash:bitacora}}", bitacora_hash())
 
     def repl(m):
         kind, name = m.group(1), m.group(2)

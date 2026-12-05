@@ -27,7 +27,7 @@
         <tr>
           <td><b>Repositorio de Código (GitHub)</b></td>
           <td><a href="https://github.com/GonzaloRamos/music-gym">https://github.com/GonzaloRamos/music-gym</a></td>
-          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de 24 commits cronológicos (<code>da96030</code> a <code>28edc77</code>+).</td>
+          <td>Repositorio público sin <code>.zip</code>; historial progresivo real de <b>24 commits</b> cronológicos (<code>da96030</code> a <code>dc20d1c</code>).</td>
         </tr>
         <tr>
           <td><b>Aplicación en Vivo (Producción)</b></td>
@@ -42,10 +42,11 @@
         <tr>
           <td><b>Video Demo (Opcional)</b></td>
           <td>No requerido (acceso directo en vivo)</td>
-          <td>Aplicación y Swagger verificables directamente en los enlaces HTTPS superiores.</td>
+          <td>Aplicación, credenciales listas y guía de evaluación de 5 minutos en p.&nbsp;{{pg:guia}}.</td>
         </tr>
       </tbody>
     </table>
+    <p class="small muted" style="margin:3pt 0 0"><b>Nota Render Free Tier:</b> la primera solicitud tras inactividad puede demorar ~30–60&nbsp;s mientras despierta la instancia gratuita; las siguientes responden en ~300&nbsp;ms. Este PDF es autocontenido: incluye guía de evaluación, credenciales, bitácora HITL completa y trazas verificables.</p>
   </div>
 
   <div class="motif"><!--#svg figures/portada--></div>
@@ -94,6 +95,7 @@
 <h2>Índice del expediente</h2>
 <div class="toc">
   <div class="row l1"><span>Portada formal, ficha técnica y resumen ejecutivo</span><span class="lead"></span><span class="pg">{{pg:ficha}}</span></div>
+  <div class="row l1"><span>Guía rápida de evaluación en producción (credenciales y recorrido de 5 min)</span><span class="lead"></span><span class="pg">{{pg:guia}}</span></div>
   <div class="row l1"><span>Sección 1 · Arquitectura técnica definitiva y modelo UML</span><span class="lead"></span><span class="pg">{{pg:s1}}</span></div>
   <div class="row l1"><span>Sección 2 · Stack tecnológico justificado</span><span class="lead"></span><span class="pg">{{pg:s2}}</span></div>
   <div class="row l1"><span>Sección 3 · Evidencia empírica de silicio</span><span class="lead"></span><span class="pg">{{pg:s3}}</span></div>
@@ -105,10 +107,51 @@
   <div class="row l1"><span>Sección 6 · Registro crítico de Co-Work en el desarrollo</span><span class="lead"></span><span class="pg">{{pg:s6}}</span></div>
   <div class="row l1"><span>Sección 7 · Parte 2: IA Local en tu proyecto (LLMs / SLMs) + Bonus Ollama</span><span class="lead"></span><span class="pg">{{pg:s7}}</span></div>
   <div class="row l1"><span>Sección 8 · Matriz de evaluación final (rúbrica UTN)</span><span class="lead"></span><span class="pg">{{pg:s8}}</span></div>
+  <div class="row l1"><span>Anexo A · Bitácora HITL completa (H1–H18)</span><span class="lead"></span><span class="pg">{{pg:anexo_a}}</span></div>
+  <div class="row l1"><span>Anexo B · Historial completo de commits en GitHub (24 commits)</span><span class="lead"></span><span class="pg">{{pg:anexo_b}}</span></div>
+  <div class="row l1"><span>Anexo C · Evidencia de pruebas y trazas redactadas</span><span class="lead"></span><span class="pg">{{pg:anexo_c}}</span></div>
+  <div class="row l1"><span>Anexo D · Galería de capturas complementarias</span><span class="lead"></span><span class="pg">{{pg:anexo_d}}</span></div>
 </div>
+</section>
 
-<div class="callout petrol" style="margin-top:6pt">
-  <p><span class="t">Cuentas precargadas para auditoría docente:</span> Músico Tenant A <code>lucia</code> / <code>Lucia2026!</code> · Docente Tenant A <code>laura</code> / <code>Laura2026!</code> · Músico Tenant B (aislamiento RLS) <code>tomas</code> / <code>Tomas2026!</code> · Administrador IA/FinOps <code>admin</code> / <code>Admin2026!</code>. También está habilitado el registro de nuevas cuentas con tenant personal aislado.</p>
+<!-- ============================================================ GUÍA RÁPIDA DE EVALUACIÓN -->
+<section class="newpage">
+<h1>GUÍA RÁPIDA DE EVALUACIÓN EN PRODUCCIÓN</h1>
+<p>Esta guía permite evaluar <b>Music Gym</b> en vivo en ~5 minutos desde <a href="https://music-gym.onrender.com">https://music-gym.onrender.com</a> sin abrir archivos externos. <i>Recordatorio:</i> al operar en Render Free Tier, la primera carga tras inactividad puede demorar ~30–60&nbsp;s mientras despierta el servicio; luego responde en ~300&nbsp;ms.</p>
+
+<h2>Cuentas precargadas para evaluación</h2>
+<p>El acceso acepta tanto el <b>nombre de usuario</b> como el <b>correo electrónico</b> (p.&nbsp;ej. <code>lucia</code> o <code>lucia@musicgym.demo</code>). Además, la pestaña <b>«Crear cuenta»</b> permite registrar un usuario nuevo en su propio espacio personal aislado con rutinas iniciales.</p>
+<table class="compact">
+  <thead><tr><th style="width:13%">Usuario</th><th style="width:24%">Correo electrónico</th><th style="width:15%">Contraseña</th><th style="width:17%">Perfil / Rol</th><th>Qué permite evaluar</th></tr></thead>
+  <tbody>
+    <tr><td><code>lucia</code></td><td><code>lucia@musicgym.demo</code></td><td><code>Lucia2026!</code></td><td>Alumna (guitarra)</td><td>Inicio, Atril con partitura+TAB y metrónomo, Editor de rounds, Progreso y Teoría musical.</td></tr>
+    <tr><td><code>laura</code></td><td><code>laura@musicgym.demo</code></td><td><code>Laura2026!</code></td><td>Docente</td><td>Panel Docente: asignación de rutinas y semáforo de bienestar (sin datos numéricos de dolor).</td></tr>
+    <tr><td><code>tomas</code></td><td><code>tomas@musicgym.demo</code></td><td><code>Tomas2026!</code></td><td>Músico (bajo)</td><td>Otro estudio aislado: verifica separación estricta entre cuentas (no accede a datos de Lucía).</td></tr>
+    <tr><td><code>admin</code></td><td><code>admin@musicgym.demo</code></td><td><code>Admin2026!</code></td><td>Administración</td><td>Configuración de IA (Local vs. Híbrido), Gestor Ollama, bóveda cifrada Gemini, interruptor de emergencia y telemetría.</td></tr>
+  </tbody>
+</table>
+
+<h2>Recorrido guiado en 5 minutos</h2>
+<ol>
+  <li><b>Ingreso y Atril interactivo (<code>lucia</code> / <code>Lucia2026!</code>):</b> abrir <a href="https://music-gym.onrender.com">https://music-gym.onrender.com</a>, iniciar sesión en el panel visible a la derecha y, en Inicio, pulsar <b>«Tocar en Atril»</b> sobre cualquier práctica. Pulsar <b>«Iniciar»</b> para comprobar la partitura y tablatura sincronizadas, el cursor naranja avanzando nota a nota, la tira de pulso superior (<code>1·2·3·4</code>), el metrónomo con audio, el control de zoom (<code>−</code> / <code>+</code>), el <b>Modo Escenario</b> (fondo negro), el botón <b>«Siento molestia»</b> y <b>«Finalizar»</b> (check-in post-sesión).</li>
+  <li><b>Edición de rutinas y Asistente:</b> pasar a la pestaña <b>Editor</b> y probar <b>«+ Agregar round»</b>, <b>«Editar»</b> y <b>«Eliminar»</b> sobre un round (con «Deshacer» y actualización automática de la partitura), además del <b>Asistente</b> de creación/ajuste de rutinas.</li>
+  <li><b>Progreso y consulta teórica:</b> abrir <b>Progreso y Teoría</b>, ingresar <code>Dm7</code> en el consultor musical y revisar el diagrama de mástil y las equivalencias de acordes.</li>
+  <li><b>Vista Docente (<code>laura</code> / <code>Laura2026!</code>):</b> pulsar <b>«Cerrar sesión»</b> arriba a la derecha e ingresar como <code>laura</code>. En el <b>Panel Docente</b> verificar el seguimiento de constancia y el semáforo de bienestar sin exponer registros privados de dolor.</li>
+  <li><b>Aislamiento entre estudios (<code>tomas</code> / <code>Tomas2026!</code>):</b> cerrar sesión e ingresar como <code>tomas</code> (estudio independiente con práctica de bajo). Sus rutinas y progreso están completamente aislados de Lucía (cualquier intento cruzado por API devuelve HTTP <code>404</code>).</li>
+  <li><b>Consola de Administración (<code>admin</code> / <code>Admin2026!</code>):</b> ingresar como <code>admin</code> para revisar <b>Configuración de IA</b> (conmutador Modo Local vs. Híbrido, Gestor de Modelos Ollama, bóveda cifrada para clave de Google Gemini, interruptor de emergencia y métricas de consumo/telemetría).</li>
+  <li><b>Documentación OpenAPI / Swagger:</b> abrir <a href="https://music-gym.onrender.com/docs">https://music-gym.onrender.com/docs</a> para inspeccionar y probar directamente los 35+ endpoints REST.</li>
+</ol>
+
+<div class="cols">
+  <div class="callout petrol">
+    <p><span class="t">Comportamiento en nube sin clave Gemini:</span> En Render Free no corre un servidor Ollama local. Si no hay clave de Gemini cargada, el asistente y el consultor responden siempre HTTP <code>200</code> mediante respaldo automático de plantillas locales (sin caídas ni gasto). Para habilitar Google Gemini en vivo sin reiniciar el servidor, basta ingresar como <code>admin</code>, pegar una clave en <b>Clave de API de Google Gemini</b> (se cifra en servidor con AES-256-GCM y nunca vuelve a mostrarse) y pulsar <b>«Probar conexión»</b>.</p>
+  </div>
+  <div class="callout det">
+    <p><span class="t">Alternativa de ejecución local con Ollama (3 comandos):</span> Para probar también el modo 100&nbsp;% local con Ollama (<code>qwen2.5:1.5b</code>) en su propia máquina con Docker:</p>
+    <pre style="margin:3pt 0 0">git clone https://github.com/GonzaloRamos/music-gym.git &amp;&amp; cd music-gym
+cp .env.example .env &amp;&amp; docker compose --profile ollama up -d --build
+# Luego: make seed &amp;&amp; make ollama-pull  -&gt; abrir http://localhost:8080</pre>
+  </div>
 </div>
 </section>
 
@@ -285,7 +328,7 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
 </table>
 
 <h2><span class="num">4.2</span> Prueba con usuario real (Human-in-the-Loop)</h2>
-<p>El 2 de diciembre de 2026 entre las 19:05 y 19:35 ART, <b>Gonzalo Ramos</b> (guitarrista y usuario piloto real) operó el sistema desplegado en vivo sobre Chrome real (<code>http://localhost:8080</code>) recorriendo los flujos de Inicio, Atril, Editor, Progreso/Teoría y Administración. Sus cuatro observaciones textuales dispararon mejoras verificadas con pruebas de regresión:</p>
+<p>Entre el 2 y el 5 de diciembre de 2026, <b>Gonzalo Ramos</b> (guitarrista y usuario piloto real) operó el sistema desplegado en vivo sobre Chrome real (<code>http://localhost:8080</code> y luego <code>https://music-gym.onrender.com</code>) recorriendo todos los flujos de Landing, Inicio, Atril, Editor, Progreso/Teoría y Administración. Sus observaciones textuales y decisiones de cierre (H8–H18) dispararon mejoras verificadas con pruebas de regresión:</p>
 
 <table class="compact">
   <thead><tr><th style="width:7%">ID</th><th style="width:45%">Feedback textual del usuario real</th><th>Cambio implementado y verificación</th></tr></thead>
@@ -360,7 +403,7 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr>
       <td><b>Fuga de Privacidad / PII y Datos de Salud</b></td>
       <td><b>OWASP LLM02</b><br>Ley 25.326 / GDPR</td>
-      <td>Redacción automática de correos, teléfonos, DNI y menciones de dolor antes de cualquier llamada a LLM externo (<code>backend/app/ai/redaction.py</code>). El reporte de dolor permanece en el dispositivo salvo consentimiento explícito; el docente recibe únicamente un semáforo agregado.</td>
+      <td>Redacción automática de correos, teléfonos, DNI y menciones de dolor antes de cualquier llamada a LLM externo (<code>backend/app/security/prompt_guard.py</code>). El reporte de dolor permanece en el dispositivo salvo consentimiento explícito; el docente recibe únicamente un semáforo agregado.</td>
     </tr>
     <tr>
       <td><b>Autenticación Rota y Enumeración de Usuarios</b></td>
@@ -401,7 +444,7 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr>
       <td><b>Agentes de Implementación (<code>music-mei-engine</code>, <code>backend-ai</code>, <code>frontend-ux</code>)</b></td>
       <td>Implementación del motor musical (9 generadores, Viterbi, <code>I1–I15</code>, MEI 5.1), monolito FastAPI/RLS y PWA React/Verovio/AudioWorklet.</td>
-      <td>Aceleración masiva en boilerplate, tipado y cobertura de 407 pruebas unitarias. Sin embargo, introdujeron dos bugs silenciosos graves en frontend (bucle de bootstrap <code>4676bf2</code> y carrera <code>403</code> <code>9df02f9</code>) y exceso de jerga técnica en la UI (corregido por el humano en H9).</td>
+      <td>Aceleración masiva en boilerplate, tipado y cobertura de 417 pruebas unitarias (<code>348</code> motor + <code>49</code> backend + <code>20</code> frontend). Sin embargo, introdujeron bugs silenciosos graves en frontend (bucle de bootstrap <code>4676bf2</code>, carrera <code>403</code> <code>9df02f9</code>, glifos SMuFL <code>5b5079d</code>) y exceso de jerga técnica en la UI (corregido por el humano en H9).</td>
     </tr>
     <tr>
       <td><b>Agente Infra/Sec + QA Adversarial (<code>infra-sec</code>, <code>qa-verifier</code>)</b></td>
@@ -448,7 +491,7 @@ worker-1 | {"event_type":"ai_call","trace_id":"a1ce8a8ac7ba4dce92a70a8d49716856"
     <tr><td><code>a791d0b</code></td><td>2026-12-03 19:54</td><td><b>HITL H16/H17:</b> alineación del cursor naranja sobre nota/traste, pulso visual sobre el pentagrama y zoom interactivo (<code>40%–125%</code>).</td></tr>
     <tr><td><code>50f66f7</code></td><td>2026-12-03 19:58</td><td>Evidencia geométrica E2E H16/H17, bitácora HITL y PDF actualizado.</td></tr>
     <tr><td><code>28edc77</code></td><td>2026-12-05 13:38</td><td><b>HITL H18:</b> imagen PaaS unificada (<code>Dockerfile.paas</code>), Blueprint <code>render.yaml</code> y compatibilidad <code>FORCE RLS</code> no-superusuario (49/49 pytest).</td></tr>
-    <tr><td><code>cierre</code></td><td>2026-12-05 16:26</td><td>Verificación HTTPS en vivo en <code>https://music-gym.onrender.com</code>, trazas <code>prod_smoke_trace.txt</code> y expediente PDF 2.0 final.</td></tr>
+    <tr><td><code>dc20d1c</code></td><td>2026-12-05 16:27</td><td>Verificación HTTPS en vivo en <code>https://music-gym.onrender.com</code>, trazas <code>prod_smoke_trace.txt</code> y expediente PDF 2.0 final.</td></tr>
   </tbody>
 </table>
 </section>
@@ -528,10 +571,135 @@ $ ollama run qwen2.5:1.5b "Respondé en español conciso sobre la arquitectura d
       <td>Total Evaluación Entrega 2</td>
       <td class="c">100&nbsp;%</td>
       <td>+ Bonus Ollama incluido</td>
-      <td>Evidencia Co-Work completa en <code>entrega2/cowork/bitacora-hitl.md</code> (SHA-256 <code>{{hash:cowork}}</code>).</td>
+      <td>Evidencia Co-Work completa embebida en Anexos A–D (p.&nbsp;{{pg:anexo_a}}–{{pg:anexo_d}}) · SHA-256 <code>{{hash:cowork}}</code>.</td>
     </tr>
   </tbody>
 </table>
+</section>
+
+<!-- ============================================================ ANEXO A: BITÁCORA HITL COMPLETA -->
+<section class="newpage">
+<h1>ANEXO A · BITÁCORA HITL COMPLETA (H1–H18)</h1>
+<p>Reproducción íntegra de <code>entrega2/cowork/bitacora-hitl.md</code> (SHA-256 completo: <code>{{hash:bitacora}}</code> · hash <code>cowork/</code>: <code>{{hash:cowork}}</code>). Sesiones del 2, 3 y 5 de diciembre de 2026 entre <b>Gonzalo Ramos</b> (responsable humano) y los agentes especialistas en paralelo con fronteras estrictas de archivos.</p>
+
+<table class="compact">
+  <thead><tr><th style="width:6%">ID</th><th style="width:14%">Fecha (ART)</th><th style="width:37%">Decisión / Cita Textual Humana (Gonzalo Ramos)</th><th>Efecto Verificable en Código y Commits</th></tr></thead>
+  <tbody>
+    <tr><td><b>H1</b></td><td>2026-12-02 13:56</td><td>Desplegar primero en Docker Compose local durante desarrollo/QA y volver en Gate #4 para el despliegue público HTTPS en PaaS.</td><td>Stack reproducible de 5 servicios (<code>postgres</code>, <code>api</code>, <code>worker</code>, <code>caddy</code>, <code>ollama</code>) en <code>docker-compose.yml</code> (<code>da96030</code>, <code>41a2870</code>).</td></tr>
+    <tr><td><b>H2</b></td><td>2026-12-02 13:56</td><td><b>ADR-16:</b> pivotear de Claude a <b>Google Gemini</b> + Panel de Configuración en vivo alternando <b>Full Local (Ollama)</b> ($0, cero egreso) vs. <b>Híbrido</b> (<code>Gemini → Ollama → L2</code>).</td><td><code>contracts/schemas/ai_config.v1.json</code> (<code>ff8b73b</code>), <code>backend/app/ai/gateway.py</code> (<code>ac2883b</code>), <code>AdminConsoleView.tsx</code> (<code>6bba792</code>), QA (<code>0593242</code>).</td></tr>
+    <tr><td><b>H3</b></td><td>2026-12-02 13:56</td><td>Repositorio público limpio <code>GonzaloRamos/music-gym</code> separado de <code>entrega1/</code> con commits progresivos reales por hito.</td><td>24 commits cronológicos verificables en GitHub desde <code>da96030</code> hasta <code>dc20d1c</code> (Anexo B).</td></tr>
+    <tr><td><b>H4</b></td><td>2026-12-02 13:56</td><td><b>ADR-15:</b> reemplazar Rust→WASM (host sin <code>cargo</code>) por motor canónico Python (<code>engine/</code>) + espejo TS (<code>frontend/</code>) validados contra <code>engine_vectors.json</code>.</td><td><code>engine/music_engine/**</code> (<code>ae44b87</code>, 348 tests) y espejo TS (<code>6bba792</code>) con paridad 100&nbsp;% en tempo, ergonomía e invariantes.</td></tr>
+    <tr><td><b>H5</b></td><td>2026-12-02 13:56</td><td>Alcance vertical completo: Músico (Atril Verovio + AudioWorklet + Editor + Teoría) + Panel Docente (semáforo) + Consola Admin IA/FinOps.</td><td>Implementado de punta a punta en <code>backend/</code> (<code>ac2883b</code>) y <code>frontend/</code> (<code>6bba792</code>).</td></tr>
+    <tr><td><b>H6</b></td><td>2026-12-02 13:56</td><td>Ratificación pedagógica (<code>Limpio=0,95/Casi=0,85/Sucio=0,60</code>, <code>+3%/−5%</code>, tope <code>+10%/sem</code>, dolor <code>≥3/10</code> y <code>≥7/10</code>), mantener <code>bajo-fundamentos-30</code>, prueba real por Gonzalo.</td><td>Reglas en <code>progression.py</code> e <code>invariants.py</code> (<code>ae44b87</code>) y 8 rutinas semilla en <code>seed_data.py</code> (<code>ac2883b</code>).</td></tr>
+    <tr><td><b>H7</b></td><td>2026-12-02 14:03</td><td>Elegir SLM liviano <code>qwen2.5:1.5b</code> (0,92&nbsp;GB CPU) + <b>Gestor de Modelos Ollama en la UI</b> con descarga SSE y allowlist OWASP.</td><td><code>GET /v1/admin/ollama/models</code> y <code>POST /v1/admin/ollama/pull</code> con regex allowlist y lock único (<code>ff8b73b</code>, <code>ac2883b</code>, <code>6bba792</code>).</td></tr>
+    <tr><td><b>H8</b></td><td>2026-12-02 19:06</td><td><i>«El modo demo esta bien, pero no parece un producto final sino, exactamente eso una demo. Prefiero que tenga panel de login con contraseña / usuario y que cada usuario ya me cargue el perfil correspondiente.»</i></td><td>Se eliminó auto-login/barra demo; <code>LoginView.tsx</code> (Login/Registro/Logout), PBKDF2-SHA256 + <code>hmac.compare_digest</code>, <code>401</code> uniforme y cierre de <code>/v1/auth/personas</code> (OWASP API2; <code>06abbef</code>, <code>0be8195</code>).</td></tr>
+    <tr><td><b>H9</b></td><td>2026-12-02 19:06</td><td><i>«También hay mucho texto de "esto es deterministico", "esto es IA": en un producto final no vas a tener ese tipo de aclaracion.»</i></td><td>Limpieza total de jerga técnica en 11 pantallas finales + prueba automática anti-jerga en Vitest y E2E Chrome (<code>06abbef</code>, <code>0be8195</code>).</td></tr>
+    <tr><td><b>H10</b></td><td>2026-12-02 19:09</td><td><i>«Necesito tambien alguna mana de poder editar y agregar rounds a las rutinas»</i></td><td>CRUD completo de rounds (<code>add_round</code>, <code>edit_round</code>, <code>remove_round</code>) en motor, API y Editor con MEI 5.1 automático y guardas <code>422</code> (<code>06abbef</code>).</td></tr>
+    <tr><td><b>H11</b></td><td>2026-12-02 19:34</td><td><i>«Tiene que ser mas user friendly la cuestión de seleccionar una practica e ir al atril. En este momento el scroll lo hace tedioso.»</i></td><td>Home compacto above-the-fold, filtros de duración, botón directo <b>«Tocar en Atril»</b> en 1 clic y selector in-place en Atril/Editor (<code>c1f39a2</code>, <code>4e42e41</code>).</td></tr>
+    <tr><td><b>H12</b></td><td>2026-12-02 20:34</td><td><i>«Se puede configurar la api key desde la interfaz de manera segura sin entrar al servidor?»</i></td><td>Bóveda write-only <b>AES-256-GCM</b> en <code>ai_provider_secret</code> (HKDF-SHA256 desde <code>APP_SECRETS_KEY</code>, cabecera <code>x-goog-api-key</code>, pista <code>AIza…XXXX</code>, <code>:test</code>, <code>DELETE</code>, cero read-back; <code>6866f06</code>, <code>1b09f82</code>).</td></tr>
+    <tr><td><b>H13</b></td><td>2026-12-03 10:36</td><td><i>«Hace una landing-page que muestre un poco el proyecto. Deja a la vista facil el login.»</i></td><td>Landing Page ejecutiva con hero dividido y formulario <code>#login-card</code> siempre visible above-the-fold (<code>y &lt; 750</code>; <code>4d53123</code>, <code>8c275c7</code>).</td></tr>
+    <tr><td><b>H14</b></td><td>2026-12-03 11:15</td><td><i>«Las visuales del atril, especificamente de las partituras, estan rotas. No se ve: compas, bpm, las figuras ritmicas en las notas, las cabeceras de las notas.»</i></td><td><b>Bug silencioso con 440 tests en verde:</b> <code>DOMPurify 3.2.4</code> eliminaba glifos SMuFL <code>&lt;use xlink:href="#..."/&gt;</code> + BPM inicial en 60. Corregido con <code>ADD_TAGS:['use']</code> + hook <code>^#[A-Za-z0-9_.:-]+$</code>, caché <code>v2</code> y sync de BPM (<code>5b5079d</code>).</td></tr>
+    <tr><td><b>H15</b></td><td>2026-12-03 11:15</td><td><i>«Además, quiero que la pantalla sea autocontenida, los controles de las sesión estan abajo y tengo que scrollear. La partitura/tab tiene que ser el centro y los controles anexos»</i></td><td>Atril bloqueado a <code>100dvh</code> sin scroll (<code>scrollHeight ≤ 910</code>), <code>NavShell</code> oculto, partitura/TAB al centro (~75&nbsp;%) y dock de transporte fijo (<code>5b5079d</code>, <code>02f56da</code>).</td></tr>
+    <tr><td><b>H16</b></td><td>2026-12-03 19:50</td><td><i>«La barra que marca el pulso del metronomo no esta por sobre la partitura.»</i></td><td>Fix de origen flex en <code>.score-playhead-line</code> (<code>left:0; top:0</code> + <code>.mgym-active-note use</code>), tira de pulso <code>1·2·3·4</code> sobre el pentagrama y verificación E2E geométrica <code>dx ≤ 20px</code> (<code>a791d0b</code>).</td></tr>
+    <tr><td><b>H17</b></td><td>2026-12-03 19:50</td><td><i>«Además, la partituda/tab esta muy grande y quiero poder alejarla a gusto»</i></td><td>Control interactivo de zoom (<code>40%–125%</code>, default <code>75%</code>, <code>localStorage</code> y atajos <code>-</code>/<code>+</code>/<code>0</code>), verificado en E2E <code>75% → 55%</code> (<code>a791d0b</code>, <code>50f66f7</code>).</td></tr>
+    <tr><td><b>H18</b></td><td>2026-12-05 13:29</td><td>Selección de <b>Render Free Tier</b> (Blueprint 1-clic, $0/mes: 1 Docker Web Service + 1 PG16) conservando Docker Compose Etapa 0.</td><td><code>infra/Dockerfile.paas</code> + <code>render.yaml</code>, <code>AUTO_SEED_ON_BOOT</code>, <code>EMBEDDED_WORKER</code>, compatibilidad <code>FORCE RLS</code> sin superusuario (<code>28edc77</code>) y verificación HTTPS en <code>https://music-gym.onrender.com</code> (<code>dc20d1c</code>).</td></tr>
+  </tbody>
+</table>
+
+<h3>Fallos críticos interceptados y resiliencia operativa en Co-Work</h3>
+<ul>
+  <li><b>#31 Tormenta de requests en bootstrap (<code>4676bf2</code>):</b> <code>refreshOutboxCount</code> sin <code>useCallback</code> disparaba un bucle infinito HTTP al montar la SPA; corregido con memoización + test de regresión.</li>
+  <li><b>#34 Carrera <code>403 Forbidden</code> al alternar roles (<code>9df02f9</code>):</b> efectos pendientes consultaban endpoints privilegiados tras cambiar vista; resuelto con guardas de rol activo (0 errores de consola).</li>
+  <li><b>H8 Brecha OWASP API2 (<code>06abbef</code>):</b> reemplazo del auto-login demo por PBKDF2-SHA256 obligatorio, <code>401</code> uniforme y cierre de <code>/v1/auth/personas</code>.</li>
+  <li><b>H14 Bug silencioso DOMPurify SMuFL (<code>5b5079d</code>):</b> 440 pruebas en verde no detectaron que <code>DOMPurify</code> borraba los glifos <code>&lt;use&gt;</code> de Verovio; solo la inspección del músico real lo interceptó.</li>
+  <li><b>Resiliencia operativa del enjambre (2026-12-02 16:07 y 2026-12-05 16:37 ART):</b> ante agotamiento de cuota en modelos de terceros/Gemini, el coordinador migró dinámicamente los agentes afectados manteniendo estado, contratos y 0 defectos abiertos.</li>
+</ul>
+</section>
+
+<!-- ============================================================ ANEXO B: HISTORIAL COMPLETO DE COMMITS -->
+<section class="newpage">
+<h1>ANEXO B · HISTORIAL COMPLETO DE COMMITS (GITHUB)</h1>
+<p>Salida verificable de <code>git log --reverse</code> en <a href="https://github.com/GonzaloRamos/music-gym">https://github.com/GonzaloRamos/music-gym</a> (rama <code>main</code>, 24 commits progresivos registrados desde el inicio hasta la verificación en producción, más el commit de cierre de este expediente autocontenido):</p>
+
+<table class="compact">
+  <thead><tr><th style="width:4%">#</th><th style="width:10%">SHA</th><th style="width:16%">Fecha (ART)</th><th>Mensaje de Commit (<code>git log</code> literal)</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>da96030</code></td><td>2026-12-02 14:24</td><td><code>chore: initialize repository structure, gitignore, env template, and Stage 0 infra baseline</code></td></tr>
+    <tr><td>2</td><td><code>ff8b73b</code></td><td>2026-12-02 14:35</td><td><code>feat(contracts): freeze OpenAPI 3.1, JSON schemas, PostgreSQL RLS DDL, and MEI 5.1 golden vectors</code></td></tr>
+    <tr><td>3</td><td><code>ae44b87</code></td><td>2026-12-02 14:56</td><td><code>feat(engine): implement deterministic music theory, 9 generators, Viterbi fingering, I1-I15 solver, MEI 5.1 emitter, and F7 theory solver</code></td></tr>
+    <tr><td>4</td><td><code>6bba792</code></td><td>2026-12-02 14:57</td><td><code>feat(frontend): build React PWA, AudioWorklet synth, Verovio 6.4.1 MEI/TAB player, and ADR-16/H7 AI Config console</code></td></tr>
+    <tr><td>5</td><td><code>ac2883b</code></td><td>2026-12-02 15:04</td><td><code>feat(backend): implement FastAPI monolith, PG16 RLS, ADR-16 Gemini-&gt;Ollama-&gt;L2 gateway, H7 Ollama manager, and OWASP controls</code></td></tr>
+    <tr><td>6</td><td><code>41a2870</code></td><td>2026-12-02 15:11</td><td><code>chore(infra): add dockerignore filters, scoped Swagger CSP, and optional Compose ollama profile</code></td></tr>
+    <tr><td>7</td><td><code>4676bf2</code></td><td>2026-12-02 15:22</td><td><code>fix(frontend): memoize refreshOutboxCount and guard mount bootstrap against loop</code></td></tr>
+    <tr><td>8</td><td><code>9df02f9</code></td><td>2026-12-02 15:26</td><td><code>fix(frontend): prevent unauthorized 403 race during persona view switch</code></td></tr>
+    <tr><td>9</td><td><code>0593242</code></td><td>2026-12-02 16:08</td><td><code>test(qa): add live RLS 404, OWASP LLM01, ADR-16/H7 fallback, MEI/Verovio, and Playwright E2E suites</code></td></tr>
+    <tr><td>10</td><td><code>06abbef</code></td><td>2026-12-02 19:20</td><td><code>feat(hitl): add password login/register, strip technical jargon, and add round CRUD editor</code></td></tr>
+    <tr><td>11</td><td><code>0be8195</code></td><td>2026-12-02 19:28</td><td><code>test(hitl): verify H8 password auth/API2, H9 clean copy, and H10 round CRUD with fresh E2E screenshots</code></td></tr>
+    <tr><td>12</td><td><code>c1f39a2</code></td><td>2026-12-02 19:38</td><td><code>feat(frontend): add zero-scroll above-the-fold practice selector and in-place Atril switcher (H11)</code></td></tr>
+    <tr><td>13</td><td><code>4e42e41</code></td><td>2026-12-02 19:40</td><td><code>test(hitl): verify H11 above-the-fold practice launch and refresh Home/Atril screenshots</code></td></tr>
+    <tr><td>14</td><td><code>79ea605</code></td><td>2026-12-02 19:43</td><td><code>docs(entrega2): add verified HITL bitácora (H1-H11), README, and Entrega 2 PDF draft</code></td></tr>
+    <tr><td>15</td><td><code>6866f06</code></td><td>2026-12-02 20:42</td><td><code>feat(hitl): add AES-256-GCM write-only Gemini API key vault in Admin console (H12)</code></td></tr>
+    <tr><td>16</td><td><code>1b09f82</code></td><td>2026-12-02 20:48</td><td><code>docs(hitl): add H12 encrypted Gemini vault OWASP proof, bitácora, and refreshed PDF</code></td></tr>
+    <tr><td>17</td><td><code>4d53123</code></td><td>2026-12-03 10:40</td><td><code>feat(frontend): add executive product landing page with above-the-fold login (H13)</code></td></tr>
+    <tr><td>18</td><td><code>8c275c7</code></td><td>2026-12-03 10:43</td><td><code>docs(hitl): verify H13 executive landing page with E2E screenshots, bitácora, and refreshed PDF</code></td></tr>
+    <tr><td>19</td><td><code>5b5079d</code></td><td>2026-12-03 11:23</td><td><code>fix(hitl): restore Verovio SMuFL glyphs in DOMPurify sanitizer and redesign zero-scroll score-centered Atril (H14/H15)</code></td></tr>
+    <tr><td>20</td><td><code>02f56da</code></td><td>2026-12-03 11:29</td><td><code>docs(hitl): document H14 Verovio SMuFL bug catch &amp; H15 zero-scroll Atril with refreshed screenshots and PDF</code></td></tr>
+    <tr><td>21</td><td><code>a791d0b</code></td><td>2026-12-03 19:54</td><td><code>fix(hitl): align metronome playhead over score, move beat pulse above staff, and add score zoom control (H16/H17)</code></td></tr>
+    <tr><td>22</td><td><code>50f66f7</code></td><td>2026-12-03 19:58</td><td><code>docs(hitl): verify H16 playhead alignment and H17 score zoom with E2E proof, bitácora, and refreshed PDF</code></td></tr>
+    <tr><td>23</td><td><code>28edc77</code></td><td>2026-12-05 13:38</td><td><code>feat(deploy): add unified single-service PaaS image and free-tier Render Blueprint (H18)</code></td></tr>
+    <tr><td>24</td><td><code>dc20d1c</code></td><td>2026-12-05 16:27</td><td><code>docs(entrega2): finalize live HTTPS Render URLs, production smoke trace, H18 bitácora, and Entrega 2 PDF</code></td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============================================================ ANEXO C: EVIDENCIA DE PRUEBAS -->
+<section class="newpage">
+<h1>ANEXO C · EVIDENCIA DE PRUEBAS Y TRAZAS REDACTADAS</h1>
+
+<h2>Matriz consolidada de pruebas automatizadas (445/445 PASS + Producción)</h2>
+<table class="compact">
+  <thead><tr><th style="width:24%">Suite / Comando</th><th style="width:12%" class="c">Resultado</th><th>Cobertura Verificada</th></tr></thead>
+  <tbody>
+    <tr><td><code>engine/</code> (<code>make test-engine</code>)</td><td class="c"><span class="badge ok">348 / 348</span></td><td>9 generadores musicales, digitación Viterbi, rescaling 10–120&nbsp;min, invariantes <code>I1–I15</code>, emisor MEI 5.1, progresión, CRUD de rounds (H10) y solver teórico F7.</td></tr>
+    <tr><td><code>backend/</code> (<code>make test-backend</code>)</td><td class="c"><span class="badge ok">49 / 49</span></td><td>35+ rutas OpenAPI, auth PBKDF2-SHA256 + registro aislado (H8), RLS, Gateway ADR-16, Gestor Ollama (H7), bóveda AES-256-GCM (H12) y modo PaaS no-superusuario (H18).</td></tr>
+    <tr><td><code>frontend/</code> (<code>make test-frontend</code>)</td><td class="c"><span class="badge ok">20 / 20</span></td><td>Paridad TS contra <code>engine_vectors.json</code>, cola offline IndexedDB, anti-jerga H9, CRUD H10, 1-clic H11, bóveda H12, Landing H13, DOMPurify SMuFL H14 y playhead/zoom H16–H17.</td></tr>
+    <tr><td><code>tests/</code> QA Live (<code>make test-qa</code>)</td><td class="c"><span class="badge ok">28 / 28</span></td><td>Aislamiento PG16 <code>FORCE RLS</code> (7), OWASP LLM01/02/API2/3/4/XXE (11), cascada ADR-16/H7 (4), CRUD+API2 (2), bóveda H12 en PG (2), Verovio 6.4.1 I13–I15 (1) y Chrome E2E 9 vistas (1).</td></tr>
+    <tr><td>Producción HTTPS + <code>secret_scan.sh</code></td><td class="c"><span class="badge ok">PASS</span></td><td>Verificación en vivo contra <code>https://music-gym.onrender.com</code> (<code>tests/verify_prod_render.py</code>): HTTP 200, RLS 404, API2 401, F7 Dm7, 0 errores Chrome/CSP y 0 secretos filtrados.</td></tr>
+    <tr class="total"><td>Total verificado</td><td class="c">445 + Prod</td><td>0 defectos abiertos · 0 errores de consola · 0 violaciones CSP.</td></tr>
+  </tbody>
+</table>
+
+<h2>Extracto redactado de verificación HTTPS en producción (<code>prod_smoke_trace.txt</code>)</h2>
+<pre># Target: https://music-gym.onrender.com | Captured: 2026-12-05T19:24:01Z | JWTs &amp; passwords redacted
+GET /             -&gt; HTTP 200 (384 ms) | CSP: script-src 'self' 'wasm-unsafe-eval' (no 'unsafe-inline') | X-Frame-Options: DENY
+GET /healthz      -&gt; HTTP 200 (303 ms) | {"status": "ok", "version": "1.0.0"}
+GET /readyz       -&gt; HTTP 200 (306 ms) | {"status": "degraded", "db": "ok", "engine_version": "1.0.0", "effective_level": "L2"}
+GET /docs         -&gt; HTTP 200 (305 ms) | GET /openapi.json -&gt; HTTP 200 (822 ms)
+GET /v1/auth/personas (unauth) -&gt; HTTP 401 (224 ms) [OWASP API2 PASS]
+POST /v1/auth/login (lucia)    -&gt; HTTP 200 (285 ms) | GET /v1/routines -&gt; HTTP 200 (215 ms, count=8)
+POST /v1/auth/login (tomas)    -&gt; HTTP 200 (297 ms) | Cross-tenant GET /v1/routines/{lucia_id} -&gt; HTTP 404 (229 ms) [PG16 RLS PASS]
+POST /v1/auth/login (laura)    -&gt; HTTP 200 (386 ms) | GET /v1/teachers/me/students/progress -&gt; HTTP 200 (306 ms, semaphore_only=True)
+POST /v1/auth/login (admin)    -&gt; HTTP 200 (306 ms) | /v1/admin/ai-config (303 ms) | /v1/admin/telemetry (311 ms, spend=$0.00)
+POST /v1/theory:query (Dm7)    -&gt; HTTP 200 (507 ms) | notes_cde=["D","F","A","C"], equivalent_chords_same_pcs=["F6/D"]
+Chrome Headless https://music-gym.onrender.com/ (3692 ms) &amp; /docs (2077 ms) -&gt; PASS (0 console, 0 page, 0 CSP errors)</pre>
+
+<h2>Extracto redactado de prueba local Ollama SLM (<code>ollama_bonus_capture.txt</code>)</h2>
+<pre># Local SLM Capture: ollama run qwen2.5:1.5b | 2026-12-02T18:17:31Z | Wall-clock: 18505 ms | Cost: $0.00 | Egress: false
+$ ollama list -&gt; qwen2.5:1.5b (986 MB, digest 65ec06548149)
+1) routine_version guarda versiones inmutables vinculadas a mei_piece por content_hash para mantener integridad y evitar duplicados.
+2) plan.v1 prohíbe BPM, segundos y trastes numéricos para evitar ambigüedad y errores de reproducción entre intérpretes o modelos.
+3) Dm7 (D-F-A-C) equivale a F6/D (el SLM 1.5B deslizó "Dm6" en texto libre, validando empíricamente ADR-01: el cálculo exacto vive en F7).</pre>
+</section>
+
+<!-- ============================================================ ANEXO D: GALERÍA DE CAPTURAS COMPLEMENTARIAS -->
+<section class="newpage">
+<h1>ANEXO D · GALERÍA DE CAPTURAS COMPLEMENTARIAS</h1>
+<p>Complemento visual de la Sección 3 para incluir el <b>100&nbsp;% de las 10 capturas</b> registradas en <code>tests/artifacts/screenshots/</code> (<code>00</code> a <code>09</code>) dentro de este único archivo PDF: la Sección 3.1 presenta <code>01-login.png</code>, <code>02-home.png</code>, <code>03-atril-player.png</code>, <code>04-atril-stage-mode.png</code>, <code>05-editor-rounds.png</code>, <code>06-progress-theory.png</code> y <code>08-admin-ai-config.png</code>; la Sección 3.2 presenta <code>07-teacher-panel.png</code> y <code>09-swagger-docs.png</code>; a continuación se incorpora la vista completa de la Landing Page ejecutiva (<code>00-landing-full.png</code>).</p>
+
+<div class="shot" style="margin-top:6pt">
+  <img src="screenshots/00-landing-full.png" alt="Landing Page completa H13" style="max-height:192mm;object-fit:contain;margin:0 auto">
+  <div class="cap"><b>Captura 10 · Landing Page ejecutiva completa (<code>00-landing-full.png</code>, <code>1440×1331</code>, H13).</b> Cabecera fija con accesos rápidos, hero dividido con tarjeta editorial de práctica y formulario de ingreso visible above-the-fold, sección «Cómo funciona», bloques «Para músicos» / «Para docentes y estudios» y pie minimalista sin jerga interna (0 errores de consola y 0 violaciones CSP).</div>
+</div>
 </section>
 
 </body>
